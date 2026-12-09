@@ -1,0 +1,18 @@
+[package]
+name = "sameframe-numeric"
+description = "Order-independent and fixed-order floating-point accumulation: fixed-point atomics, exact long accumulators, fixed-shape reduction trees, ULP metrics."
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rayon.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

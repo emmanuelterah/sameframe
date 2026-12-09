@@ -1,0 +1,17 @@
+[package]
+name = "sameframe-core"
+description = "Domain vocabulary shared by every sameframe crate: passes, pipelines, run manifests, digests. No I/O, no rendering."
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

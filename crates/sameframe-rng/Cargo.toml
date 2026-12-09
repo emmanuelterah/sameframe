@@ -1,0 +1,15 @@
+[package]
+name = "sameframe-rng"
+description = "Stateless counter-based random numbers keyed by (seed, pixel, sample, dimension). u32-only arithmetic so CPU and WGSL produce identical streams."
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true
