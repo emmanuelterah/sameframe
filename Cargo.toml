@@ -1,0 +1,63 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "xtask"]
+default-members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/your-org/sameframe"
+authors = ["Emmanuel Terah"]
+
+[workspace.dependencies]
+# --- internal crates (one folder per concern; see ARCHITECTURE.md) ---
+sameframe-core       = { path = "crates/sameframe-core" }
+sameframe-numeric    = { path = "crates/sameframe-numeric" }
+sameframe-rng        = { path = "crates/sameframe-rng" }
+sameframe-hash       = { path = "crates/sameframe-hash" }
+sameframe-image      = { path = "crates/sameframe-image" }
+sameframe-scene      = { path = "crates/sameframe-scene" }
+sameframe-bvh        = { path = "crates/sameframe-bvh" }
+sameframe-tracer-cpu = { path = "crates/sameframe-tracer-cpu" }
+sameframe-audit      = { path = "crates/sameframe-audit" }
+sameframe-bisect     = { path = "crates/sameframe-bisect" }
+sameframe-report     = { path = "crates/sameframe-report" }
+
+# --- external ---
+anyhow = "1"
+blake3 = "1.8"
+clap = { version = "4.5", features = ["derive", "env"] }
+exr = "1.73"
+rayon = "1.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+toml = "0.9"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+proptest = "1.6"
+tempfile = "3"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+float_cmp = "allow"          # bit-exact comparison is the point of this project
+module_name_repetitions = "allow"
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+
+[profile.release]
+debug = 1
+# No `-ffast-math` equivalents exist in Rust; keep LTO off by default so that
+# reproducible-mode benchmarks measure algorithmic cost, not inlining luck.
+lto = false
+
+[profile.bench]
+inherits = "release"
