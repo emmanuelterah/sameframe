@@ -1,0 +1,21 @@
+[package]
+name = "sameframe-image"
+description = "AOV buffers and image I/O (OpenEXR multilayer, PFM, PPM) normalised to the canonical layout sameframe hashes."
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sameframe-core.workspace = true
+sameframe-hash.workspace = true
+exr.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
