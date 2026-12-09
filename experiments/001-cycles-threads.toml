@@ -23,7 +23,7 @@ setup_script = "scripts/blender/sameframe_setup.py"
 resolution_percentage = 50
 
 [matrix]
-threads = [1, 2, 4, 8, 16]
+threads = [1, 2, 4, 8]   # the test machine has 8 hardware threads
 seeds = [0]
 devices = ["CPU"]
 repeats = 3
