@@ -1,0 +1,127 @@
+//! Unidirectional path tracing with next-event estimation (NEE).
+//!
+//! Each camera sample is decomposed into the same light-path-expression
+//! buckets Cycles exposes as AOVs, so the bisector can attribute a divergence
+//! to direct vs. indirect transport.
+
+use std::f32::consts::FRAC_1_PI;
+
+use sameframe_bvh::Bvh;
+use sameframe_rng::Sampler;
+use sameframe_scene::scene::LightList;
+use sameframe_scene::{Ray, Scene, Vec3};
+
+use crate::sampling::{cosine_hemisphere, triangle_barycentric};
+
+const EPS: f32 = 1e-4;
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Primary {
+    pub albedo: Vec3,
+    pub normal: Vec3,
+    pub depth: f32,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SampleResult {
+    pub emission: Vec3,
+    pub direct: Vec3,
+    pub indirect: Vec3,
+    pub primary: Option<Primary>,
+}
+
+impl SampleResult {
+    #[must_use]
+    pub fn beauty(&self) -> Vec3 {
+        (self.emission + self.direct) + self.indirect
+    }
+}
+
+#[derive(Debug)]
+pub struct Integrator<'a> {
+    pub scene: &'a Scene,
+    pub bvh: &'a Bvh,
+    pub lights: &'a LightList,
+    pub max_depth: u32,
+}
+
+impl Integrator<'_> {
+    pub fn trace(&self, mut ray: Ray, s: &mut Sampler) -> SampleResult {
+        let tris = &self.scene.triangles;
+        let mut out = SampleResult::default();
+        let mut throughput = Vec3::ONE;
+
+        for depth in 0..self.max_depth {
+            let Some(hit) = self.bvh.intersect(tris, &ray, EPS, f32::INFINITY) else {
+                break;
+            };
+            let tri = &tris[hit.prim as usize];
+            let mat = self.scene.material_of(hit.prim);
+            let p = ray.at(hit.t);
+            let mut n = tri.normal();
+            if n.dot(ray.dir) > 0.0 {
+                n = -n;
+            }
+
+            if depth == 0 {
+                out.primary = Some(Primary {
+                    albedo: mat.albedo,
+                    normal: n,
+                    depth: hit.t,
+                });
+                out.emission = mat.emission;
+            }
+            if mat.is_emissive() {
+                break; // lights are pure emitters; NEE accounts for their contribution
+            }
+
+            // --- next-event estimation ---
+            let u_light = s.next_f32();
+            let (ua, ub) = s.next_2d();
+            if let Some(lp) = self.lights.pick(u_light) {
+                let lt = &tris[lp as usize];
+                let (b1, b2) = triangle_barycentric(ua, ub);
+                let q = lt.point(b1, b2);
+                let d = q - p;
+                let dist2 = d.dot(d);
+                let dist = dist2.sqrt();
+                let wi = d / dist;
+                let cos_s = n.dot(wi);
+                let cos_l = lt.normal().dot(wi).abs();
+                if cos_s > 0.0 && cos_l > 0.0 {
+                    let shadow = Ray {
+                        origin: p + n * EPS,
+                        dir: wi,
+                    };
+                    if !self.bvh.occluded(tris, &shadow, EPS, dist - 2.0 * EPS) {
+                        let le = self.scene.material_of(lp).emission;
+                        let g = (cos_s * cos_l) / dist2;
+                        let c = throughput.mul_elem(mat.albedo * FRAC_1_PI).mul_elem(le)
+                            * (g * self.lights.total_area);
+                        if depth == 0 {
+                            out.direct = out.direct + c;
+                        } else {
+                            out.indirect = out.indirect + c;
+                        }
+                    }
+                }
+            }
+
+            // --- continue path (cosine pdf cancels the cos/π of Lambert) ---
+            let wi = cosine_hemisphere(n, s);
+            throughput = throughput.mul_elem(mat.albedo);
+            if depth >= 3 {
+                let q = throughput.max_component().min(0.95);
+                if s.next_f32() >= q {
+                    break;
+                }
+                throughput = throughput / q;
+            }
+            ray = Ray {
+                origin: p + n * EPS,
+                dir: wi,
+            };
+        }
+        out
+    }
+}

@@ -1,0 +1,25 @@
+[package]
+name = "sameframe-tracer-cpu"
+description = "Reference CPU path tracer with a reproducible mode: counter-based RNG, deterministic BVH, fixed-point splatting film."
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sameframe-core.workspace = true
+sameframe-numeric.workspace = true
+sameframe-rng.workspace = true
+sameframe-image.workspace = true
+sameframe-scene.workspace = true
+sameframe-bvh.workspace = true
+rayon.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+sameframe-hash.workspace = true
+
+[lints]
+workspace = true

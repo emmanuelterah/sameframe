@@ -1,0 +1,17 @@
+[package]
+name = "sameframe-scene"
+description = "Scene description for the reference renderer: deterministic math, triangles, materials, camera, built-in test scenes."
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

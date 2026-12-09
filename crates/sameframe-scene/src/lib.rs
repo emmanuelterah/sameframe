@@ -1,0 +1,33 @@
+//! # sameframe-scene
+//!
+//! | Module       | Owns |
+//! |--------------|------|
+//! | [`math`]     | `Vec3`, `Ray`, `Aabb` — **only** IEEE correctly-rounded ops (`+ − × ÷ √`) |
+//! | [`geometry`] | triangles and ray–triangle intersection |
+//! | [`material`] | Lambertian + emissive materials |
+//! | [`camera`]   | pinhole camera with a precomputed image-plane extent |
+//! | [`scene`]    | the [`Scene`] container and light list |
+//! | [`builtin`]  | reproducible test scenes (Cornell box) |
+//! | [`load`]     | JSON scene loading |
+//!
+//! ## Why "only correctly-rounded ops"?
+//! IEEE-754 requires `+ − × ÷ √` to be correctly rounded, so they give the
+//! same bits on every conforming CPU and GPU. `sin`, `cos`, `pow`, `exp`, `tan`
+//! come from the platform's libm (glibc, MSVC CRT, Apple libm) or the GPU's
+//! approximate intrinsics and **are not** bit-identical across platforms. The
+//! reproducible path therefore avoids them entirely (e.g. the camera stores
+//! `tan(fov/2)` as data; hemisphere sampling uses a trig-free mapping).
+
+pub mod builtin;
+pub mod camera;
+pub mod geometry;
+pub mod load;
+pub mod material;
+pub mod math;
+pub mod scene;
+
+pub use camera::Camera;
+pub use geometry::{Hit, Triangle};
+pub use material::Material;
+pub use math::{Aabb, Ray, Vec3};
+pub use scene::Scene;
