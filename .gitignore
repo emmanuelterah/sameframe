@@ -13,3 +13,6 @@
 # outputs of `cargo xtask determinism` and `sameframe bisect --mosaic-pass`
 /determinism*.json
 /mosaic.ppm
+
+# local tools, e.g. a portable Blender for the phase-1 audit
+/.local/
