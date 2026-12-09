@@ -1,0 +1,21 @@
+[package]
+name = "sameframe-tracer-gpu"
+description = "GPU (wgpu/WGSL) reproducible-mode building blocks: WGSL kernels plus bit-exact CPU reference models used for parity testing."
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sameframe-numeric.workspace = true
+
+# Phase 3 (see docs/roadmap.md): add `wgpu` as an optional dependency behind
+# a `gpu` feature and implement `src/device/`; the shaders/rng.wgsl parity
+# test then brings `sameframe-rng` back as a dev-dependency, for its
+# `test_vectors`. Kept out of the default build
+# so CI on machines without a GPU stays fast and green.
+
+[lints]
+workspace = true
