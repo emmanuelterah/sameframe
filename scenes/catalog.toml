@@ -4,7 +4,8 @@
 id = "classroom"
 source = "https://www.blender.org/download/demo-files/"
 path = "scenes/cache/classroom/classroom.blend"
-sha256 = ""
+sha256 = "5c526ea3f280566e80253673c9955640527cd0f247ea41b1742620b5bc39f7a4"
+notes = "From download.blender.org/demo/test/classroom.zip (sha256 0f0ecc58d45f12b2f4272a53e2d8e69135518e16e956b118f10c20d8dcfdf5e6)."
 
 [[scene]]
 id = "barbershop"
