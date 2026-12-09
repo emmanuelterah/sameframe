@@ -1,0 +1,6 @@
+[alias]
+xtask = "run --package xtask --"
+
+# Deliberately NO `target-cpu=native`: it changes which FMA/SIMD paths the
+# compiler may pick and therefore can change floating-point results between
+# machines. Reproducible mode must be built for a portable baseline target.

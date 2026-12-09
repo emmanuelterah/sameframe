@@ -1,0 +1,15 @@
+/target
+**/*.rs.bk
+# audit output and downloaded scenes are data, not source
+/runs/
+/scenes/cache/
+*.exr
+*.pfm
+!fixtures/**/*.pfm
+.DS_Store
+.idea/
+.vscode/
+
+# outputs of `cargo xtask determinism` and `sameframe bisect --mosaic-pass`
+/determinism*.json
+/mosaic.ppm
