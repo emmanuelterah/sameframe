@@ -1,0 +1,40 @@
+# Scene catalogue. Fill `sha256` after the first download; audits record it.
+
+[[scene]]
+id = "classroom"
+source = "https://www.blender.org/download/demo-files/"
+path = "scenes/cache/classroom/classroom.blend"
+sha256 = ""
+
+[[scene]]
+id = "barbershop"
+source = "https://www.blender.org/download/demo-files/"
+path = "scenes/cache/barbershop/barbershop_interior.blend"
+sha256 = ""
+
+[[scene]]
+id = "bmw27"
+source = "https://www.blender.org/download/demo-files/"
+path = "scenes/cache/bmw27/bmw27_cpu.blend"
+sha256 = ""
+
+[[scene]]
+id = "sponza-intel"
+source = "https://www.intel.com/content/www/us/en/developer/topic-technology/graphics-research/samples.html"
+path = "scenes/cache/sponza/"
+sha256 = ""
+notes = "Ships as glTF; import into Blender once and save a .blend for the audit."
+
+[[scene]]
+id = "bistro"
+source = "https://developer.nvidia.com/orca/amazon-lumberyard-bistro"
+path = "scenes/cache/bistro/"
+sha256 = ""
+notes = "FBX; import into Blender once and save a .blend."
+
+[[scene]]
+id = "moana-island"
+source = "https://www.disneyanimation.com/resources/moana-island-scene/"
+path = "scenes/cache/moana/"
+sha256 = ""
+notes = "Very large; phase 2+ only. Use the pbrt-v4 or USD variant."

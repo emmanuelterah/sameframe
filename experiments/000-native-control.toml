@@ -1,0 +1,22 @@
+# Positive/negative control for the audit pipeline itself.
+# Fast film (float atomics) SHOULD diverge across threads and repeats in the
+# lighting passes; primary passes (depth/normal/albedo) should NOT.
+# Run: cargo run -p sameframe-cli -- audit experiments/000-native-control.toml
+
+name = "000-native-control-fast"
+output_dir = "runs"
+tile_size = 16
+
+[renderer]
+kind = "native"
+scene = "builtin:cornell"
+width = 128
+height = 128
+spp = 8
+film = "fast"            # switch to "reproducible" for the negative control
+
+[matrix]
+threads = [1, 2, 8]
+seeds = [0]
+devices = ["CPU"]
+repeats = 3

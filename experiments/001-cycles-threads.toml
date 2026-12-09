@@ -1,0 +1,29 @@
+# THE decision-gate experiment (brief §3.1 / §9):
+# Cycles, one machine, one open scene, varying CPU thread count, 3 repeats each.
+# Outcome A: any pass splits by `threads` or `repeat`  -> proceed with phases 2–4.
+# Outcome B: one class everywhere                      -> publish the null result.
+#
+# Prerequisites:
+#   1. Blender 4.x on PATH (or set `executable`)
+#   2. scenes fetched: see scenes/README.md (classroom demo file)
+# Dry run first:  sameframe audit experiments/001-cycles-threads.toml --dry-run
+
+name = "001-cycles-threads-classroom"
+output_dir = "runs"
+tile_size = 32
+
+[renderer]
+kind = "blender"
+executable = "blender"
+blend_file = "scenes/cache/classroom/classroom.blend"
+frame = 1
+samples = 64
+denoise = false
+setup_script = "scripts/blender/sameframe_setup.py"
+resolution_percentage = 50
+
+[matrix]
+threads = [1, 2, 4, 8, 16]
+seeds = [0]
+devices = ["CPU"]
+repeats = 3

@@ -1,0 +1,19 @@
+# Cross-device audit: same scene on CPU and every GPU backend available.
+# Remove devices you don't have. Set `extra` driver versions in the report by
+# running this plan once per driver install and comparing with `sameframe bisect`.
+
+name = "002-cycles-devices-classroom"
+output_dir = "runs"
+
+[renderer]
+kind = "blender"
+blend_file = "scenes/cache/classroom/classroom.blend"
+samples = 64
+denoise = false
+resolution_percentage = 50
+
+[matrix]
+threads = [0]
+seeds = [0]
+devices = ["CPU", "CUDA", "OPTIX", "HIP", "METAL", "ONEAPI"]
+repeats = 3
