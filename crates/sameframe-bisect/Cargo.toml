@@ -1,0 +1,19 @@
+[package]
+name = "sameframe-bisect"
+description = "bisect-render: localise where two renders first diverge — stage, pass, tile and pixel — and classify a matrix of runs into equivalence classes."
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sameframe-core.workspace = true
+sameframe-hash.workspace = true
+sameframe-image.workspace = true
+sameframe-numeric.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

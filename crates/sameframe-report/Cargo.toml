@@ -1,0 +1,19 @@
+[package]
+name = "sameframe-report"
+description = "Turns audit runs and bisect results into publishable artefacts: Markdown hash matrices and diff mosaics, every row tied to a reproduction command."
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sameframe-core.workspace = true
+sameframe-bisect.workspace = true
+sameframe-hash.workspace = true
+sameframe-image.workspace = true
+sameframe-numeric.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,31 @@
+[package]
+name = "sameframe-cli"
+description = "The `sameframe` command: render, audit, hash, bisect, report."
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "sameframe"
+path = "src/main.rs"
+
+[dependencies]
+sameframe-core.workspace = true
+sameframe-hash.workspace = true
+sameframe-image.workspace = true
+sameframe-scene.workspace = true
+sameframe-tracer-cpu.workspace = true
+sameframe-audit.workspace = true
+sameframe-bisect.workspace = true
+sameframe-report.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

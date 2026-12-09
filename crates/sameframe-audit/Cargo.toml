@@ -1,0 +1,27 @@
+[package]
+name = "sameframe-audit"
+description = "render-audit: drive an existing renderer across a variation matrix (threads, seeds, devices, repeats) and record per-AOV digests — no renderer instrumentation required."
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sameframe-core.workspace = true
+sameframe-hash.workspace = true
+sameframe-image.workspace = true
+sameframe-scene.workspace = true
+sameframe-tracer-cpu.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
