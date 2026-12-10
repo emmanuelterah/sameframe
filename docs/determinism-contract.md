@@ -32,6 +32,7 @@ levels.
 | `sameframe-tracer-cpu`, reproducible film | **L2, tested**; aiming for L4 | the test suite checks L2; the cross-platform CI job checks L4 |
 | `sameframe-tracer-cpu`, fast film | L1 with one thread, L0 otherwise | deliberately nondeterministic, so the tools have a known positive case to find |
 | `sameframe-scene`, smooth vertex normals | **L2, tested**; aiming for L4 | each vertex sums its faces in face order, so no sum depends on scheduling |
+| `sameframe-scene`, texture sampling | **L2, tested**; aiming for L4 | sRGB decoding is a table of correctly rounded values, not `pow`; bilinear filtering uses only `+ − ×` and `floor` |
 | `sameframe-bvh` | L4 | stable partitioning, a strict order for choosing splits, an ordered merge |
 | `sameframe-rng` | L5 | only wrapping 32-bit integer arithmetic, with an identical WGSL version |
 | `sameframe-numeric`, `LongAccumulator` and `FixedPoint` | L5 | independent of order by construction |
