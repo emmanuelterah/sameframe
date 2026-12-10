@@ -14,5 +14,5 @@
 /determinism*.json
 /mosaic.ppm
 
-# local tools, e.g. a portable Blender for the phase-1 audit
+# local tools, e.g. a portable Blender for the Cycles audits
 /.local/
