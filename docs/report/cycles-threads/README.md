@@ -182,12 +182,12 @@ This is one scene, rendered with one build of Blender, on one machine,
 using only the CPU. The results say nothing yet about GPU rendering, other
 operating systems or other versions of Blender.
 
-Two gaps in `sameframe` itself also came to light. Each run's manifest leaves
-the scene's checksum and the CPU model empty; the checksum is recorded in the
-scene catalogue, but the audit does not yet copy it into each run. And four
-passes, the three transmission passes and the environment pass, are not yet
-assigned to a stage of the Cycles pipeline, so `bisect` does not consider
-them.
+Two gaps in `sameframe` itself also came to light, and both have since been
+closed. The runs in this study recorded neither the scene's checksum nor the
+CPU model in their manifests; audits now record both. And six passes (the
+three transmission passes, the environment, ambient occlusion and the object
+index) were not assigned to any stage of the Cycles pipeline, so `bisect`
+did not place them; they now are.
 
 ## Reproducing the study
 
