@@ -12,6 +12,19 @@ bytes.
 Check each scene's licence on its download page before publishing any
 renders of it.
 
+Small example scenes that are part of the repository live in
+`scenes/examples/`. `cornell-spheres/` is the built-in scene
+`builtin:cornell-spheres` written out as an OBJ model with its MTL materials,
+and a JSON file that adds the camera:
+
+```sh
+cargo run --release -p sameframe-cli -- render --scene scenes/examples/cornell-spheres/scene.json
+```
+
+It renders exactly the same pixels as the built-in scene, which a test
+checks. Any `.obj` file can also be rendered directly; it then gets a
+camera that frames the whole model from the front.
+
 | Scene | Why it is here |
 |---|---|
 | `builtin:cornell` | built into the repository, with no downloads; used by the tests and CI |
