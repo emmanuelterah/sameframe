@@ -63,6 +63,7 @@ pub mod well_known {
     pub const GLOSSY_DIRECT: &str = "glossy_direct";
     pub const GLOSSY_INDIRECT: &str = "glossy_indirect";
     pub const EMISSION: &str = "emission";
+    pub const ENVIRONMENT: &str = "environment";
     pub const SAMPLE_COUNT: &str = "sample_count";
     pub const DENOISED: &str = "denoised";
 }
