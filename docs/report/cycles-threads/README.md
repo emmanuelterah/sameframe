@@ -14,8 +14,12 @@ each other: the final image came out nine different ways across the twelve
 renders. The differences are tiny (about one part in a million), but they
 are real, and they start at the very first place a camera ray touches the
 scene. Blender's own geometry turned out to be identical at every thread
-count, which places the cause inside Cycles, in the multithreaded work it
-does to prepare meshes for rendering. The behaviour matches a report that is
+count, which places the cause inside Cycles. Follow-up experiments pinned it
+down: with every mesh shaded flat, so that Cycles has no smooth vertex
+normals to compute, the multithreaded renders became bit-identical to the
+single-threaded ones, at one sample per pixel and at the full 64. In this
+scene, the whole of the run-to-run variation comes from the multithreaded
+computation of smooth vertex normals. The behaviour matches a report that is
 still open on Blender's tracker ([#101726]).
 
 For `sameframe` this settles the question the study was designed to answer.
@@ -140,7 +144,7 @@ appears afterwards.
 
 ## What causes it
 
-Taken together, the evidence narrows the cause considerably. The rays hit
+Taken together, the evidence narrowed the cause considerably. The rays hit
 the same points, but the normals there differ slightly. The differences
 appear on the furniture, survive at a single sample per pixel, and are
 absent from the geometry Blender passes to Cycles. That leaves Cycles' own
@@ -162,19 +166,55 @@ or integer arithmetic so that the order no longer matters, are the same
 technique `sameframe`'s own reproducible mode uses.
 
 That left two suspects: the vertex normals, and the tangents that normal
-maps rely on. A follow-up experiment (`experiments/003-cycles-no-normal-maps.toml`)
-repeated the single-sample test with every normal-map node muted, after
+maps rely on. Two follow-up experiments separated them.
+
+### Normal-map tangents play no part
+
+The first experiment (`experiments/003-cycles-no-normal-maps.toml`) repeated the single-sample test with every normal-map node muted, after
 first checking every material the renderer would see. It found none to mute:
 none of the 78 materials in the rendered scene uses a normal map. The
 renders behaved exactly as before
 ([report](one-sample-no-normal-maps.md)): the single-threaded ones were
 identical, and the three eight-thread ones differed from them and from each
 other in the same passes. Normal-map tangents therefore play no part in this
-scene, which leaves the vertex normals as the likelier source.
+scene.
 
-Whether that is the whole story remains open. Shading every mesh flat would
-take smooth vertex normals out of the picture and test the remaining
-suspect directly.
+### Smooth vertex normals are the whole cause
+
+The second experiment (`experiments/004-cycles-flat-shading.toml`) shaded
+every mesh flat. A flat-shaded face uses its own geometric normal, so Cycles
+has no vertex normals to compute or interpolate. Shading the meshes flat
+took more than a single setting: text objects, curves and some modifiers
+make faces smooth again after the mesh itself is changed, so the setup
+script (`scripts/blender/variant_flat_shading.py`) also adds a final
+Geometry Nodes step to every object that forces flat faces and removes
+custom normals. Before rendering, it checks every mesh as the renderer will
+receive it, after all modifiers, and refuses to continue if any face is
+still smooth.
+
+With flat shading, all six renders were bit-identical in every pass: the
+three with one thread and the three with eight
+([report](flat-shading-1-sample.md)). The same matrix with smooth shading
+had produced four different results.
+
+One sample per pixel cannot reveal differences that appear only when a
+pixel's samples are added together, so we repeated the test at the study's
+full 64 samples (`experiments/006-cycles-flat-shading-64-samples.toml`).
+Again, every render was identical in every pass, with one thread and with
+eight ([report](flat-shading-64-samples.md)).
+
+In this scene, then, nothing else varied between runs. With the vertex
+normals out of the picture, Cycles' accumulation of samples, its BVH and its
+light transport all repeated exactly at one thread and at eight; the only
+source of variation was the multithreaded computation of smooth vertex
+normals. Because every later bounce starts from the surface
+normal, that one small difference spreads to almost every lighting pass.
+
+Flat shading is a diagnosis, not a workaround: it changes how the scene
+looks. The one remedy available to users today is rendering with a single
+thread, at a large cost in time: here, 364 seconds per frame against 108
+with eight threads. The lasting fix belongs in Cycles, along the lines proposed in
+[#101726].
 
 ## Limitations
 
