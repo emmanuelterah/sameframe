@@ -29,10 +29,11 @@ were its steps.
 - [x] Bisect the renders that differ.
 - [x] Decide: continue.
 
-One question from the study is still open: whether the differences come
-from Cycles' vertex normals or from the tangents its normal maps use.
-Muting the normal-map nodes and repeating the single-sample test would
-settle it, and fits naturally at the start of the broader Cycles audit.
+A follow-up ruled out normal-map tangents: the classroom has no normal
+maps, and the renders vary in exactly the same way without them. Cycles'
+vertex normals remain the likelier source. Shading every mesh flat would
+test that directly, and fits naturally at the start of the broader Cycles
+audit.
 
 ## Ideas for later
 
