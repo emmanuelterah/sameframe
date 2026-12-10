@@ -52,6 +52,7 @@ adding a third renderer means adding a third driver.
 | To change… | Look in |
 |---|---|
 | how a run is laid out on disk | `crates/sameframe-audit/src/store.rs` |
+| what a run records about the machine and the scene file | `crates/sameframe-audit/src/host.rs` |
 | the format of an experiment file | `crates/sameframe-audit/src/plan.rs` |
 | support for another renderer (Arnold, RenderMan, Mitsuba, Filament…) | a new `crates/sameframe-audit/src/driver/<renderer>.rs`, plus one arm in `plan::DriverConfig` |
 | how Cycles' pass names map to ours | `crates/sameframe-audit/src/driver/blender.rs`, `canonical_pass` |
