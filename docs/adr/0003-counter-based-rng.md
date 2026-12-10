@@ -1,19 +1,33 @@
-# ADR 0003 — Counter-based RNG keyed by (seed, pixel, sample, dimension)
+# ADR 0003: Random numbers keyed by seed, pixel, sample and dimension
 
-**Status:** accepted · 2026-12-09
+**Status:** accepted, 9 December 2026
 
 ## Decision
-Random numbers are `pcg_hash` chains over the key (PCG output permutation used
-as an integer hash, as evaluated in Jarzynski & Olano, JCGT 2020). Only
-wrapping `u32` arithmetic, so the WGSL twin is bit-identical.
 
-## Alternatives
-- Per-thread PRNG state: scheduling-dependent streams. Rejected.
-- Philox (Random123): stronger statistics, needs 32×32→64 multiplies (WGSL
-  lacks `mulhi`; emulable). Candidate if statistical tests demand it.
-- Sobol/owen-scrambled: better convergence; planned for phase 2 as a
-  *sampler* layered on top of this key.
+Every random number is a pure function of four values: the seed, the pixel,
+the sample index and the dimension. It is computed by chaining `pcg_hash`
+over those values, using PCG's output permutation as an integer hash, as
+evaluated by Jarzynski and Olano (JCGT, 2020). The hash uses only wrapping
+32-bit integer arithmetic, so the WGSL version on the GPU produces exactly
+the same bits.
+
+## Alternatives we considered
+
+A random-number generator with per-thread state was rejected: the stream a
+pixel receives would depend on which thread rendered it and what that
+thread did before.
+
+Philox, from the Random123 family, has stronger statistical properties but
+needs 32 × 32 → 64-bit multiplication, which WGSL lacks (it can be
+emulated). It remains the candidate if statistical testing ever calls for
+something stronger.
+
+Owen-scrambled Sobol sequences converge faster, and are planned for the
+sturdier CPU tracer as a sampler built on top of this same key, rather than
+as a replacement for it.
 
 ## Consequences
-Changing the hash or the dimension order changes every golden image; guarded
-by the `known_answer` test.
+
+Changing the hash, or the order in which dimensions are used, changes every
+reference image. The `known_answer` test guards against that happening by
+accident.
