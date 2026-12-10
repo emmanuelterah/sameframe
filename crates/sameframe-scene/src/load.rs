@@ -54,6 +54,8 @@ pub enum LoadError {
     Obj(#[from] ObjError),
     #[error("{0}: environment: {1}")]
     Environment(String, String),
+    #[error("{0}: material {1}: {2}")]
+    Material(String, usize, String),
 }
 
 /// A JSON scene file that names an OBJ model instead of listing triangles.
@@ -101,9 +103,14 @@ pub fn load(spec: &str) -> Result<Scene, LoadError> {
     checked(scene, spec)
 }
 
-/// The scene with its environment checked and the sun's direction made
-/// unit length.
+/// The scene with its materials and environment checked, and the sun's
+/// direction made unit length.
 fn checked(mut scene: Scene, spec: &str) -> Result<Scene, LoadError> {
+    for (i, m) in scene.materials.iter().enumerate() {
+        m.surface
+            .check()
+            .map_err(|e| LoadError::Material(spec.to_owned(), i, e))?;
+    }
     if let Some(env) = scene.environment {
         scene.environment = Some(
             env.checked()

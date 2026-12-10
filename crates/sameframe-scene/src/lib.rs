@@ -4,7 +4,7 @@
 //! |--------------|------|
 //! | [`math`]     | `Vec3`, `Ray`, `Aabb` — **only** IEEE correctly-rounded ops (`+ − × ÷ √`) |
 //! | [`geometry`] | triangles and ray–triangle intersection |
-//! | [`material`] | Lambertian + emissive materials, optionally textured |
+//! | [`material`] | diffuse, glossy and glass surfaces, emission, textures |
 //! | [`normals`]  | smooth vertex normals, identical for any thread count |
 //! | [`texture`]  | image textures and cut-out masks, sampled without `pow` |
 //! | [`environment`] | sky and sun: light from outside the scene |
@@ -37,6 +37,6 @@ pub mod texture;
 pub use camera::Camera;
 pub use environment::{Environment, Sky, Sun};
 pub use geometry::{Hit, Triangle};
-pub use material::Material;
+pub use material::{Material, Surface};
 pub use math::{Aabb, Ray, Vec3};
 pub use scene::Scene;
