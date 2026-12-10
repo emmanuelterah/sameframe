@@ -73,6 +73,7 @@ adding a third renderer means adding a third driver.
 | the built-in test scenes | `crates/sameframe-scene/src/builtin.rs` |
 | importing OBJ models and MTL materials | `crates/sameframe-scene/src/obj/` (`mtl.rs` for materials) |
 | sampling textures and cut-out masks | `crates/sameframe-scene/src/texture.rs` |
+| the sky and the sun | `crates/sameframe-scene/src/environment.rs`, used in `crates/sameframe-tracer-cpu/src/integrator.rs` |
 | reading PNG images | `crates/sameframe-image/src/io/png.rs` |
 | how a scene is named and loaded (built-in, `.obj`, `.json`) | `crates/sameframe-scene/src/load.rs` |
 | building and traversing the BVH, and skipping cut-out hits | `crates/sameframe-bvh/src/build.rs`, `traverse.rs` |
@@ -125,6 +126,7 @@ true.
 | Smooth shading leaves the render identical for any number of threads | `crates/sameframe-tracer-cpu/tests/determinism.rs`, `smooth_shading_is_thread_count_invariant` |
 | OBJ import reads back exactly what `write_obj` wrote, and the example OBJ scene equals the built-in one | `sameframe-scene`, `obj::tests`, `load::tests` |
 | The sRGB table matches the sRGB formula, and a uniform texture returns its value exactly at every coordinate | `sameframe-scene`, `texture::tests` |
+| A floor under a uniform sky reflects exactly albedo × sky; the sun lights it by the cosine of its height; sky and sun leave the render identical for any number of threads | `crates/sameframe-tracer-cpu/tests/environment.rs` |
 | A white texture, or a surface cut away entirely, leaves the render bit-identical; textured scenes with cut-outs are identical for any number of threads | `crates/sameframe-tracer-cpu/tests/determinism.rs`, `textures` |
 | The BVH has the same layout for any number of threads | `sameframe-bvh`, `structure_identical_across_thread_counts` |
 | Fixed-point and long accumulators give the same result in any order | property tests in `sameframe-numeric` |
