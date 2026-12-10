@@ -77,7 +77,8 @@ adding a third renderer means adding a third driver.
 | reading PNG images | `crates/sameframe-image/src/io/png.rs` |
 | how a scene is named and loaded (built-in, `.obj`, `.json`) | `crates/sameframe-scene/src/load.rs` |
 | building and traversing the BVH, and skipping cut-out hits | `crates/sameframe-bvh/src/build.rs`, `traverse.rs` |
-| the path-tracing integrator | `crates/sameframe-tracer-cpu/src/integrator.rs` |
+| the path-tracing integrator, and which pass each path's light goes to | `crates/sameframe-tracer-cpu/src/integrator.rs` |
+| glossy and glass scattering (GGX, Fresnel) | `crates/sameframe-tracer-cpu/src/bsdf.rs`; the material parameters are in `crates/sameframe-scene/src/material.rs` |
 | how the reproducible and fast films add up light | `crates/sameframe-tracer-cpu/src/film.rs` |
 | how the CPU tracer splits work into tiles and threads | `crates/sameframe-tracer-cpu/src/render.rs` |
 | GPU kernels | `crates/sameframe-tracer-gpu/shaders/*.wgsl`, and their CPU models in `src/reference.rs` |
@@ -127,6 +128,8 @@ true.
 | OBJ import reads back exactly what `write_obj` wrote, and the example OBJ scene equals the built-in one | `sameframe-scene`, `obj::tests`, `load::tests` |
 | The sRGB table matches the sRGB formula, and a uniform texture returns its value exactly at every coordinate | `sameframe-scene`, `texture::tests` |
 | A floor under a uniform sky reflects exactly albedo × sky; the sun lights it by the cosine of its height; sky and sun leave the render identical for any number of threads | `crates/sameframe-tracer-cpu/tests/environment.rs` |
+| GGX integrates to one, its sampling agrees with its evaluation, and glass obeys Fresnel's and Snell's laws | `sameframe-tracer-cpu`, `bsdf::tests` |
+| A white mirror shows the sky exactly; clear glass under a uniform sky passes it all on; glossy and glass scenes are identical for any number of threads | `crates/sameframe-tracer-cpu/tests/materials.rs` |
 | A white texture, or a surface cut away entirely, leaves the render bit-identical; textured scenes with cut-outs are identical for any number of threads | `crates/sameframe-tracer-cpu/tests/determinism.rs`, `textures` |
 | The BVH has the same layout for any number of threads | `sameframe-bvh`, `structure_identical_across_thread_counts` |
 | Fixed-point and long accumulators give the same result in any order | property tests in `sameframe-numeric` |
