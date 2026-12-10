@@ -49,6 +49,18 @@ the final image.
 The experiment definition is `experiments/001-cycles-threads.toml`, and the
 `sameframe` code that ran it is commit `0a4dd06`.
 
+**A correction about the seed.** Every render in this study asked for seed 0,
+but none of them used it. The classroom file animates its own seed: its scene
+carries an F-curve on `cycles.seed`, and when Blender evaluates frame 1 for
+rendering, that curve overwrites whatever value the setup script set. All the
+renders therefore used the seed the file's animation gives, which is 1. We
+know this precisely: after the setup script was changed to remove such
+animation, a single-threaded render at seed 1 reproduced the earlier renders'
+fingerprint bit for bit. The seed was the same in every run, so none of the
+study's conclusions change; only the number "0" in the commands was wrong.
+The setup script now removes any animation on the settings it pins, and stops
+with an error if a pinned value changes when the frame is evaluated.
+
 ## What we found
 
 ### Single-threaded renders repeat; multithreaded renders don't
@@ -215,6 +227,17 @@ looks. The one remedy available to users today is rendering with a single
 thread, at a large cost in time: here, 364 seconds per frame against 108
 with eight threads. The lasting fix belongs in Cycles, along the lines proposed in
 [#101726].
+
+## Every seed behaves the same way
+
+With the seed fixed, `experiments/005-cycles-seeds.toml` rendered the scene
+at seeds 0, 1 and 2, with one thread and with eight, twice each, at 16
+samples per pixel ([report](seeds.md)). With one thread, each seed repeated
+itself exactly, and the three seeds gave three different images, as they
+should: even depth and the object index change with the seed, because the
+seed also moves where within each pixel the camera rays start. With eight
+threads, every render differed from every other, whatever the seed. The
+run-to-run variation is not a property of one particular seed.
 
 ## Limitations
 
