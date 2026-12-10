@@ -23,6 +23,9 @@ impl Bvh {
         mut t_max: f32,
         keep: impl Fn(&Hit) -> bool,
     ) -> Option<Hit> {
+        if self.prim_indices.is_empty() {
+            return None; // the empty root box is not a ray-tight bound
+        }
         let inv = Vec3::new(1.0 / ray.dir.x, 1.0 / ray.dir.y, 1.0 / ray.dir.z);
         let mut best: Option<Hit> = None;
         let mut stack = [0u32; 64];
@@ -79,6 +82,9 @@ impl Bvh {
         t_max: f32,
         keep: impl Fn(&Hit) -> bool,
     ) -> bool {
+        if self.prim_indices.is_empty() {
+            return false;
+        }
         let inv = Vec3::new(1.0 / ray.dir.x, 1.0 / ray.dir.y, 1.0 / ray.dir.z);
         let mut stack = [0u32; 64];
         let mut sp = 1usize;
@@ -167,6 +173,17 @@ mod tests {
             let d = pool.install(|| Bvh::build(&tris, opts)).structure_digest();
             assert_eq!(d, reference, "threads={threads}");
         }
+    }
+
+    #[test]
+    fn an_empty_scene_has_nothing_to_hit() {
+        let bvh = Bvh::build(&[], BuildOptions::default());
+        let ray = Ray {
+            origin: Vec3::ZERO,
+            dir: Vec3::new(0.0, 0.0, -1.0),
+        };
+        assert!(bvh.intersect(&[], &ray, 1e-4, f32::INFINITY).is_none());
+        assert!(!bvh.occluded(&[], &ray, 1e-4, f32::INFINITY));
     }
 
     #[test]
