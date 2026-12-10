@@ -93,3 +93,126 @@ fn smooth_shading_is_thread_count_invariant() {
         assert_eq!(digests(threads), reference, "threads={threads}");
     }
 }
+
+mod textures {
+    use sameframe_hash::HashPolicy;
+    use sameframe_scene::builtin::cornell_box;
+    use sameframe_scene::texture::{Rgba8, Texture};
+    use sameframe_scene::{Material, Scene, Triangle, Vec3};
+    use sameframe_tracer_cpu::{RenderSettings, render};
+
+    fn digests(scene: &Scene, threads: usize) -> Vec<(String, String)> {
+        let settings = RenderSettings {
+            width: 40,
+            height: 40,
+            spp: 4,
+            max_depth: 5,
+            threads,
+            ..Default::default()
+        };
+        render(scene, &settings)
+            .aovs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.digest(HashPolicy::BitExact).to_hex()))
+            .collect()
+    }
+
+    fn texture(width: u32, height: u32, texels: Vec<[u8; 4]>) -> Texture {
+        Texture {
+            source: "test".into(),
+            image: Rgba8 {
+                width,
+                height,
+                texels,
+                has_alpha: true,
+            },
+        }
+    }
+
+    /// The Cornell box with texture coordinates on every triangle.
+    fn mapped_box() -> Scene {
+        let mut s = cornell_box();
+        s.uvs = vec![[[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]; s.triangles.len()];
+        s
+    }
+
+    /// Adds a quad across the whole view, between the camera and the box.
+    fn add_screen(s: &mut Scene, material: Material) {
+        let m = u32::try_from(s.materials.len()).expect("few materials");
+        s.materials.push(material);
+        let v = |x: f32, y: f32| Vec3::new(x, y, 1.5);
+        for (a, b, c) in [
+            (v(-1.0, -1.0), v(2.0, -1.0), v(2.0, 2.0)),
+            (v(-1.0, -1.0), v(2.0, 2.0), v(-1.0, 2.0)),
+        ] {
+            s.triangles.push(Triangle {
+                v0: a,
+                v1: b,
+                v2: c,
+                material: m,
+            });
+            s.uvs.push([[0.0, 0.0], [3.0, 0.0], [3.0, 3.0]]);
+        }
+    }
+
+    #[test]
+    fn a_fully_cut_out_surface_changes_nothing() {
+        let mut s = mapped_box();
+        s.textures.push(texture(1, 1, vec![[255, 255, 255, 0]]));
+        add_screen(
+            &mut s,
+            Material {
+                cutout_texture: Some(0),
+                ..Material::diffuse(0.5, 0.5, 0.5)
+            },
+        );
+        assert_eq!(digests(&s, 2), digests(&cornell_box(), 2));
+    }
+
+    #[test]
+    fn a_white_texture_changes_nothing() {
+        let mut s = mapped_box();
+        s.textures
+            .push(texture(2, 2, vec![[255, 255, 255, 255]; 4]));
+        for m in &mut s.materials {
+            m.albedo_texture = Some(0);
+        }
+        assert_eq!(digests(&s, 2), digests(&cornell_box(), 2));
+    }
+
+    #[test]
+    fn textured_cut_out_scenes_are_thread_count_invariant() {
+        let mut s = mapped_box();
+        // A colour checker, and a mask that is half holes.
+        s.textures.push(texture(
+            2,
+            2,
+            vec![
+                [230, 40, 40, 255],
+                [40, 40, 230, 255],
+                [40, 230, 40, 255],
+                [230, 230, 230, 255],
+            ],
+        ));
+        s.textures
+            .push(texture(2, 1, vec![[0, 0, 0, 255], [0, 0, 0, 0]]));
+        for m in &mut s.materials {
+            if !m.is_emissive() {
+                m.albedo_texture = Some(0);
+            }
+        }
+        add_screen(
+            &mut s,
+            Material {
+                albedo_texture: Some(0),
+                cutout_texture: Some(1),
+                ..Material::diffuse(0.8, 0.8, 0.8)
+            },
+        );
+        let reference = digests(&s, 1);
+        assert_ne!(reference, digests(&cornell_box(), 1), "the textures show");
+        for threads in [2, 3, 8] {
+            assert_eq!(digests(&s, threads), reference, "threads={threads}");
+        }
+    }
+}

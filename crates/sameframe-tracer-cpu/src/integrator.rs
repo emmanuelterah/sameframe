@@ -9,7 +9,7 @@ use std::f32::consts::FRAC_1_PI;
 use sameframe_bvh::Bvh;
 use sameframe_rng::Sampler;
 use sameframe_scene::scene::LightList;
-use sameframe_scene::{Ray, Scene, Vec3};
+use sameframe_scene::{Hit, Ray, Scene, Vec3};
 
 use crate::sampling::{cosine_hemisphere, triangle_barycentric};
 
@@ -43,20 +43,48 @@ pub struct Integrator<'a> {
     pub bvh: &'a Bvh,
     pub lights: &'a LightList,
     pub max_depth: u32,
+    /// Whether any material has a cut-out mask; if not, hits need no test.
+    pub cutouts: bool,
 }
 
 impl Integrator<'_> {
+    /// Whether a hit is solid, rather than in a hole of a cut-out texture.
+    fn solid(&self, h: &Hit) -> bool {
+        !self.scene.is_cut_out(h.prim, h.u, h.v)
+    }
+
+    fn closest_hit(&self, ray: &Ray) -> Option<Hit> {
+        let tris = &self.scene.triangles;
+        if self.cutouts {
+            self.bvh
+                .intersect_where(tris, ray, EPS, f32::INFINITY, |h| self.solid(h))
+        } else {
+            self.bvh.intersect(tris, ray, EPS, f32::INFINITY)
+        }
+    }
+
+    fn occluded(&self, ray: &Ray, t_max: f32) -> bool {
+        let tris = &self.scene.triangles;
+        if self.cutouts {
+            self.bvh
+                .occluded_where(tris, ray, EPS, t_max, |h| self.solid(h))
+        } else {
+            self.bvh.occluded(tris, ray, EPS, t_max)
+        }
+    }
+
     pub fn trace(&self, mut ray: Ray, s: &mut Sampler) -> SampleResult {
         let tris = &self.scene.triangles;
         let mut out = SampleResult::default();
         let mut throughput = Vec3::ONE;
 
         for depth in 0..self.max_depth {
-            let Some(hit) = self.bvh.intersect(tris, &ray, EPS, f32::INFINITY) else {
+            let Some(hit) = self.closest_hit(&ray) else {
                 break;
             };
             let tri = &tris[hit.prim as usize];
             let mat = self.scene.material_of(hit.prim);
+            let albedo = self.scene.albedo_at(hit.prim, hit.u, hit.v);
             let p = ray.at(hit.t);
             // `ng` is the geometric normal, facing the incoming ray; it decides
             // which side of the surface new rays start from. `n` is the shading
@@ -76,7 +104,7 @@ impl Integrator<'_> {
 
             if depth == 0 {
                 out.primary = Some(Primary {
-                    albedo: mat.albedo,
+                    albedo,
                     normal: n,
                     depth: hit.t,
                 });
@@ -107,10 +135,10 @@ impl Integrator<'_> {
                         origin: p + ng * EPS,
                         dir: wi,
                     };
-                    if !self.bvh.occluded(tris, &shadow, EPS, dist - 2.0 * EPS) {
+                    if !self.occluded(&shadow, dist - 2.0 * EPS) {
                         let le = self.scene.material_of(lp).emission;
                         let g = (cos_s * cos_l) / dist2;
-                        let c = throughput.mul_elem(mat.albedo * FRAC_1_PI).mul_elem(le)
+                        let c = throughput.mul_elem(albedo * FRAC_1_PI).mul_elem(le)
                             * (g * self.lights.total_area);
                         if depth == 0 {
                             out.direct = out.direct + c;
@@ -126,7 +154,7 @@ impl Integrator<'_> {
             if smooth && wi.dot(ng) <= 0.0 {
                 break; // a smooth normal can point a sample below the actual surface
             }
-            throughput = throughput.mul_elem(mat.albedo);
+            throughput = throughput.mul_elem(albedo);
             if depth >= 3 {
                 let q = throughput.max_component().min(0.95);
                 if s.next_f32() >= q {

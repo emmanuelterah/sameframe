@@ -53,6 +53,7 @@ fn render_in_pool(scene: &Scene, st: &RenderSettings) -> RenderOutput {
         bvh: &bvh,
         lights: &lights,
         max_depth: st.max_depth,
+        cutouts: scene.has_cutouts(),
     };
 
     let films = [
