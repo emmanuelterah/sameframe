@@ -235,7 +235,10 @@ Several settings would make renders differ for reasons that have nothing to
 do with what we are testing. `scripts/blender/sameframe_setup.py` pins all
 of them: adaptive sampling, time limits, the animated seed, the compositor
 and sequencer, half-float or lossy EXR compression, persistent data and the
-resolution.
+resolution. A scene can also animate these settings itself, which overrides
+whatever value a script sets: the classroom demo file keys its own seed. The
+setup script therefore removes any animation on the settings it pins, and
+checks after evaluating the frame that they held.
 
 Three threats to validity remain. Thermal throttling and turbo boost change
 timing but not bits, except where a feature turns timing into bits, as a
