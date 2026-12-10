@@ -161,10 +161,20 @@ The fixes proposed in that discussion, such as accumulating in fixed-point
 or integer arithmetic so that the order no longer matters, are the same
 technique `sameframe`'s own reproducible mode uses.
 
-One question remains open. We have not yet established whether this scene's
-differences come from the vertex normals or from the normal-map tangents.
-Muting the normal-map nodes on the furniture and repeating the
-single-sample test would tell the two apart.
+That left two suspects: the vertex normals, and the tangents that normal
+maps rely on. A follow-up experiment (`experiments/003-cycles-no-normal-maps.toml`)
+repeated the single-sample test with every normal-map node muted, after
+first checking every material the renderer would see. It found none to mute:
+none of the 78 materials in the rendered scene uses a normal map. The
+renders behaved exactly as before
+([report](one-sample-no-normal-maps.md)): the single-threaded ones were
+identical, and the three eight-thread ones differed from them and from each
+other in the same passes. Normal-map tangents therefore play no part in this
+scene, which leaves the vertex normals as the likelier source.
+
+Whether that is the whole story remains open. Shading every mesh flat would
+take smooth vertex normals out of the picture and test the remaining
+suspect directly.
 
 ## Limitations
 
