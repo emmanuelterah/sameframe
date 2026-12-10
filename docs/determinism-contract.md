@@ -1,49 +1,68 @@
-# Determinism contract
+# The determinism contract
 
-"Deterministic" is not one property. Following the vocabulary NVIDIA CCCL
-uses for reductions (`not_guaranteed`, `run_to_run`, `gpu_to_gpu`), sameframe
-names five levels and states which ones each component claims.
+"Deterministic" is not a single property. A program can give the same
+result every time you run it on your machine and still give a different one
+on your colleague's, or on a GPU. This document defines the levels of
+sameness `sameframe` talks about, says which level each part of the project
+promises, and lists the rules that keep those promises true.
 
-| Level | Same bits when… | Breaks because of |
+## Five levels of "the same"
+
+NVIDIA's CCCL library distinguishes three kinds of determinism for its
+reductions: none guaranteed, run to run, and GPU to GPU. We extend that idea
+to five levels. Each level includes everything below it and adds one more
+thing that may change without changing the result.
+
+| Level | The bits are the same when… | What usually breaks it |
 |---|---|---|
-| **L0 none** | — | everything below |
-| **L1 run-to-run** | same binary, same machine, same settings, run again | atomics, work stealing, timing-based stopping rules |
-| **L2 thread-invariant** | L1 + any worker count | grouping of float sums depends on how work is split |
-| **L3 machine-invariant** | L2 + another machine of the same ISA/OS | libm transcendentals, `target-cpu=native`, FTZ/DAZ, SIMD-width-dependent reductions |
-| **L4 cross-platform** | L3 + other ISA/OS/compiler | different libm, different FMA contraction defaults |
-| **L5 cross-device** | L4 + CPU ↔ GPU, vendor ↔ vendor, driver ↔ driver | shader compiler reassociation/contraction, approximate intrinsics, float atomics |
+| **L0, none** | there is no promise | anything listed below |
+| **L1, run to run** | the same program runs again on the same machine with the same settings | atomics, work stealing, stopping rules based on time |
+| **L2, any thread count** | the number of worker threads also changes | how a floating-point sum is grouped depends on how the work was split |
+| **L3, any machine** | it runs on another machine with the same processor architecture and OS | maths-library functions such as `sin`, `target-cpu=native`, flush-to-zero modes, reductions whose shape depends on SIMD width |
+| **L4, any platform** | it runs on another architecture, OS or compiler | a different maths library, different defaults for fusing multiplies and adds (FMA) |
+| **L5, any device** | it moves between CPU and GPU, or between GPU vendors and drivers | shader compilers reordering or fusing arithmetic, approximate built-in functions, floating-point atomics |
 
-## What sameframe claims today
+Every claim `sameframe` makes about reproducibility names one of these
+levels.
+
+## What each part of sameframe promises today
 
 | Component | Level | Notes |
 |---|---|---|
-| `sameframe-tracer-cpu`, `film = reproducible` | **L2 verified**; L4 targeted | L2 asserted by tests; L4 gated by the cross-OS CI job (first run pending) |
-| `sameframe-tracer-cpu`, `film = fast` | **L1 only with 1 thread**; L0 otherwise | intentional: known-positive control |
-| `sameframe-bvh` | L4 | stable partition, total-order split choice, ordered merge |
-| `sameframe-rng` | L5 | `u32` wrapping ops only; WGSL twin |
-| `sameframe-numeric::LongAccumulator` / `FixedPoint` | L5 (order-independent by construction) | |
-| `sameframe-numeric::reduce::sum_fixed_tree` | L4 | |
-| `sameframe-tracer-gpu` | L5 *target* — not yet claimed | phase 3 |
+| `sameframe-tracer-cpu`, reproducible film | **L2, tested**; aiming for L4 | the test suite checks L2; the cross-platform CI job checks L4 |
+| `sameframe-tracer-cpu`, fast film | L1 with one thread, L0 otherwise | deliberately nondeterministic, so the tools have a known positive case to find |
+| `sameframe-bvh` | L4 | stable partitioning, a strict order for choosing splits, an ordered merge |
+| `sameframe-rng` | L5 | only wrapping 32-bit integer arithmetic, with an identical WGSL version |
+| `sameframe-numeric`, `LongAccumulator` and `FixedPoint` | L5 | independent of order by construction |
+| `sameframe-numeric`, `reduce::sum_fixed_tree` | L4 | |
+| `sameframe-tracer-gpu` | L5 is the aim; nothing is claimed yet | arrives with the GPU backend |
 
-## Rules that make the claims true
+## The rules that keep these promises
 
-1. **Only correctly-rounded operations on reproducible paths**: `+ − × ÷ √`
-   and comparisons. IEEE-754 fixes their results; it does not fix `sin`,
-   `cos`, `tan`, `pow`, `exp`, `log`.
-2. **No FMA unless every backend uses it identically.** Rust/LLVM does not
-   contract `a*b+c` into FMA unless asked (`mul_add`), so we never ask.
-3. **Fixed evaluation order** for every multi-term expression that crosses
-   a parallel boundary: integer accumulation or fixed-shape trees.
-4. **Randomness is a pure function** of `(seed, pixel, sample, dimension)`.
-5. **No data- or time-dependent stopping rules** (adaptive sampling, time
-   limits) in audit runs.
-6. **Defined iteration order** everywhere output is produced.
-7. **Output stored as 32-bit float, lossless.** Half floats or lossy EXR
-   codecs (DWAA/DWAB/B44) can hide or create differences.
+1. **Reproducible code uses only correctly rounded operations**: addition,
+   subtraction, multiplication, division, square root and comparisons. IEEE
+   754 fixes the result of each of these exactly. It does not fix the
+   results of `sin`, `cos`, `tan`, `pow`, `exp` or `log`, so those stay off
+   reproducible paths.
+2. **Multiplies and adds are never fused unless every backend fuses them
+   the same way.** Rust and LLVM don't turn `a*b + c` into a fused
+   multiply-add unless the code asks for it with `mul_add`, so we never ask.
+3. **Any sum that crosses a parallel boundary is computed in a fixed
+   order**, either in integers or along a tree whose shape never changes.
+4. **Random numbers depend only on the seed, the pixel, the sample and the
+   dimension**, never on which thread happened to draw them.
+5. **Audit renders have no stopping rules that depend on the data or the
+   clock**, such as adaptive sampling or time limits.
+6. **Everything that produces output iterates in a defined order.**
+7. **Output is stored as lossless 32-bit floating point.** Half floats and
+   lossy EXR compression (DWAA, DWAB, B44) can hide differences, or invent
+   them.
 
-## Hash policy
+## How fingerprints treat special values
 
-Digests are computed under `HashPolicy::Canonical` by default: all NaN
-payloads collapse to one quiet NaN and `-0.0` folds to `+0.0`. Anything that
-still differs is a numeric difference a user could, in principle, observe.
-`BitExact` is available for compiler/driver investigations.
+Fingerprints are computed under `HashPolicy::Canonical` by default. Under
+that policy, every NaN counts as the same NaN, whatever its payload, and
+`-0.0` counts as `+0.0`. Any difference that remains is a numerical
+difference someone could, at least in principle, observe in the image.
+The `BitExact` policy keeps every bit as it is, for investigations of
+compilers and drivers where those distinctions matter.
