@@ -1,0 +1,31 @@
+# Do Cycles' run-to-run differences come from smooth vertex normals?
+#
+# In the Cycles thread-count study, surface normals on the classroom
+# furniture differed slightly between multithreaded runs, even at one sample
+# per pixel. Normal-map tangents were ruled out (003: the scene has none).
+# The remaining suspect is the smooth vertex normals Cycles computes with
+# multithreaded code. This repeats the one-sample test with every mesh shaded
+# flat, so there are no vertex normals to compute. If the multithreaded
+# renders now match the single-threaded ones, vertex normals were the cause.
+#
+# Compare with docs/report/cycles-threads/one-sample.md (same matrix, smooth).
+
+name = "004-cycles-flat-shading"
+output_dir = "runs"
+tile_size = 32
+
+[renderer]
+kind = "blender"
+executable = "blender"
+blend_file = "scenes/cache/classroom/classroom.blend"
+frame = 1
+samples = 1
+denoise = false
+setup_script = "scripts/blender/variant_flat_shading.py"
+resolution_percentage = 50
+
+[matrix]
+threads = [1, 8]
+seeds = [0]
+devices = ["CPU"]
+repeats = 3
