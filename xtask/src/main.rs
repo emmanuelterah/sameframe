@@ -2,8 +2,8 @@
 //!
 //! | task | what it does |
 //! |---|---|
-//! | `determinism [--out f.json]` | renders the reference scene at 1,2,4,8 threads × 2 repeats; fails if any digest differs; writes digests |
-//! | `compare-digests a.json b.json …` | fails unless all digest files (e.g. from different OSes) agree |
+//! | `determinism [--scene s] [--out f.json]` | renders a scene (default `builtin:cornell`) at 1, 2, 4 and 8 threads, twice each; fails if any digest differs; writes the digests |
+//! | `compare-digests a.json b.json …` | fails unless all digest files (e.g. from different OSes) are for the same scene and agree |
 //! | `bench [--spp N]` | measures the cost of reproducible mode vs fast mode |
 
 use std::collections::BTreeMap;
@@ -11,13 +11,14 @@ use std::time::Instant;
 
 use anyhow::{Context, bail};
 use sameframe_hash::HashPolicy;
+use sameframe_scene::Scene;
 use sameframe_scene::builtin::cornell_box;
 use sameframe_tracer_cpu::{FilmMode, RenderSettings, render};
 
 type Digests = BTreeMap<String, String>;
 
-fn digests(settings: &RenderSettings) -> Digests {
-    render(&cornell_box(), settings)
+fn digests(scene: &Scene, settings: &RenderSettings) -> Digests {
+    render(scene, settings)
         .aovs
         .iter()
         .map(|(k, v)| (k.to_string(), v.digest(HashPolicy::BitExact).to_hex()))
@@ -31,22 +32,31 @@ fn flag(args: &[String], name: &str) -> Option<String> {
 }
 
 fn determinism(args: &[String]) -> anyhow::Result<()> {
+    let spec = flag(args, "--scene").unwrap_or_else(|| "builtin:cornell".into());
+    let scene = sameframe_scene::load::load(&spec).with_context(|| format!("loading {spec}"))?;
+    println!("scene {spec} ({} triangles)", scene.triangles.len());
     let base = RenderSettings {
         width: 96,
         height: 96,
         spp: 8,
         ..Default::default()
     };
-    let reference = digests(&RenderSettings {
-        threads: 1,
-        ..base.clone()
-    });
+    let reference = digests(
+        &scene,
+        &RenderSettings {
+            threads: 1,
+            ..base.clone()
+        },
+    );
     for threads in [1, 2, 4, 8] {
         for repeat in 0..2 {
-            let d = digests(&RenderSettings {
-                threads,
-                ..base.clone()
-            });
+            let d = digests(
+                &scene,
+                &RenderSettings {
+                    threads,
+                    ..base.clone()
+                },
+            );
             if d != reference {
                 bail!("reproducible mode diverged at threads={threads} repeat={repeat}");
             }
@@ -54,6 +64,7 @@ fn determinism(args: &[String]) -> anyhow::Result<()> {
         }
     }
     let mut doc = serde_json::Map::new();
+    doc.insert("scene".into(), spec.clone().into());
     doc.insert("os".into(), std::env::consts::OS.into());
     doc.insert("arch".into(), std::env::consts::ARCH.into());
     doc.insert("digests".into(), serde_json::to_value(&reference)?);
@@ -67,7 +78,7 @@ fn compare(files: &[String]) -> anyhow::Result<()> {
     if files.len() < 2 {
         bail!("need at least two digest files");
     }
-    let load = |f: &String| -> anyhow::Result<(String, Digests)> {
+    let load = |f: &String| -> anyhow::Result<(String, String, Digests)> {
         let v: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(f).with_context(|| f.clone())?)?;
         let label = format!(
@@ -75,12 +86,20 @@ fn compare(files: &[String]) -> anyhow::Result<()> {
             v["os"].as_str().unwrap_or("?"),
             v["arch"].as_str().unwrap_or("?")
         );
-        Ok((label, serde_json::from_value(v["digests"].clone())?))
+        let scene = v["scene"].as_str().unwrap_or("builtin:cornell").to_owned();
+        Ok((scene, label, serde_json::from_value(v["digests"].clone())?))
     };
-    let (ref_label, reference) = load(&files[0])?;
+    let (ref_scene, ref_label, reference) = load(&files[0])?;
     let mut failed = false;
     for f in &files[1..] {
-        let (label, d) = load(f)?;
+        let (scene, label, d) = load(f)?;
+        if scene != ref_scene {
+            bail!("{f} is for {scene}, but {} is for {ref_scene}", files[0]);
+        }
+        if d.len() != reference.len() {
+            println!("DIFF the set of passes: {ref_label} vs {label}");
+            failed = true;
+        }
         for (pass, digest) in &reference {
             if d.get(pass) != Some(digest) {
                 println!("DIFF {pass}: {ref_label} vs {label}");
@@ -91,7 +110,7 @@ fn compare(files: &[String]) -> anyhow::Result<()> {
     if failed {
         bail!("cross-platform digests differ");
     }
-    println!("all {} platforms agree", files.len());
+    println!("all {} platforms agree on {ref_scene}", files.len());
     Ok(())
 }
 
