@@ -33,7 +33,8 @@ it is, and a picture of it.
 **`sameframe render`** is a small reference path tracer with a reproducible
 mode. In that mode its output is bit-identical whatever the number of
 threads, which the test suite checks, and a CI job compares its results
-across Linux, Windows and macOS. It serves both as proof that reproducible
+across Linux, Windows and macOS, on the built-in Cornell box and on Crytek
+Sponza. It serves both as proof that reproducible
 rendering is achievable and as a way to measure what it costs.
 
 ## Getting started
