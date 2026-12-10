@@ -8,6 +8,7 @@
 //! |---------------|------|
 //! | [`plan`]      | the TOML audit plan and matrix expansion |
 //! | [`driver`]    | the [`driver::RenderDriver`] trait + one module per renderer |
+//! | [`host`]      | what a run records about the machine and the scene file |
 //! | [`store`]     | on-disk run directory layout (`runs/<plan>/<variation>/…`) |
 //! | [`runner`]    | executes a plan: render → hash → persist → manifest |
 //! | [`error`]     | the crate's error type |
@@ -17,6 +18,7 @@
 
 pub mod driver;
 pub mod error;
+pub mod host;
 pub mod plan;
 pub mod runner;
 pub mod store;
