@@ -27,12 +27,49 @@ jobs:
       - run: cargo clippy --workspace --all-targets
       - run: cargo test --workspace
 
+  # Crytek Sponza is downloaded, not committed. One job fetches it, checks
+  # the archive and the model against the SHA-256 in scenes/catalog.toml, and
+  # hands the files to the determinism jobs, so every OS renders the same
+  # bytes. The archive is cached, so the archive's host is asked only when
+  # the cache is empty.
+  sponza:
+    name: fetch and verify Crytek Sponza
+    runs-on: ubuntu-latest
+    env:
+      ZIP_URL: https://casual-effects.com/g3d/data10/common/model/crytek_sponza/sponza.zip
+      ZIP_SHA256: da005cbee0be2df2abc8513f3ceb61bcb6f69aac112babcd9c00169a27c2770c
+      OBJ_SHA256: dc9d77fa783772e92f47e67ddef8344858fa14e224711b5dd7d39f7db7042493
+      MTL_SHA256: 7e5d765a00bf2af1c0cae1696051fdf04c5bb358cf2bc5cc2634ea8715669d9b
+    steps:
+      - uses: actions/cache@v4
+        with:
+          path: sponza.zip
+          key: crytek-sponza-zip-da005cbee0be2df2
+      - name: download the archive if it is not cached
+        run: |
+          if [ ! -f sponza.zip ]; then
+            curl --fail --location --retry 3 --output sponza.zip "$ZIP_URL"
+          fi
+      - name: check the archive and the model
+        run: |
+          echo "$ZIP_SHA256  sponza.zip" | sha256sum --check
+          mkdir -p crytek-sponza
+          unzip -q sponza.zip -d crytek-sponza
+          echo "$OBJ_SHA256  crytek-sponza/sponza.obj" | sha256sum --check
+          echo "$MTL_SHA256  crytek-sponza/sponza.mtl" | sha256sum --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crytek-sponza
+          path: crytek-sponza/
+          retention-days: 1
+
   # The project's own promise, enforced on every PR:
   # the reference renderer must hash identically across thread counts AND
-  # across the three CI operating systems / two CPU architectures.
+  # across the three CI operating systems / two CPU architectures, on the
+  # built-in Cornell box and on Crytek Sponza.
   determinism:
     name: cross-platform determinism matrix
-    needs: check
+    needs: [check, sponza]
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -41,11 +78,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo xtask determinism --out determinism-${{ matrix.os }}.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: crytek-sponza
+          path: scenes/cache/crytek-sponza
+      - run: cargo xtask determinism --out determinism-cornell-${{ matrix.os }}.json
+      - run: >
+          cargo run --release -p xtask -- determinism
+          --scene scenes/examples/sponza/scene.json
+          --out determinism-sponza-${{ matrix.os }}.json
       - uses: actions/upload-artifact@v4
         with:
           name: determinism-${{ matrix.os }}
-          path: determinism-${{ matrix.os }}.json
+          path: determinism-*-${{ matrix.os }}.json
 
   compare:
     name: compare digests across OSes
@@ -57,5 +102,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: digests
+          pattern: determinism-*
           merge-multiple: true
-      - run: cargo xtask compare-digests digests/*.json
+      - run: cargo xtask compare-digests digests/determinism-cornell-*.json
+      - run: cargo xtask compare-digests digests/determinism-sponza-*.json
