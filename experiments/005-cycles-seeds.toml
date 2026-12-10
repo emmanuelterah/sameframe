@@ -1,0 +1,30 @@
+# Does the run-to-run variation depend on the seed?
+#
+# The Cycles thread-count study used one seed throughout (the classroom file's
+# animated seed, 1). This repeats it with three seeds, at one and eight
+# threads, twice each. Different seeds give different noise, so renders with
+# different seeds are expected to differ; the question is whether every seed
+# repeats itself with one thread and fails to with eight.
+#
+# Result: yes. One thread repeats exactly for each seed; eight threads vary
+# every run for every seed. See docs/report/cycles-threads/README.md.
+
+name = "005-cycles-seeds"
+output_dir = "runs"
+tile_size = 32
+
+[renderer]
+kind = "blender"
+executable = "blender"
+blend_file = "scenes/cache/classroom/classroom.blend"
+frame = 1
+samples = 16
+denoise = false
+setup_script = "scripts/blender/sameframe_setup.py"
+resolution_percentage = 50
+
+[matrix]
+threads = [1, 8]
+seeds = [0, 1, 2]
+devices = ["CPU"]
+repeats = 2
