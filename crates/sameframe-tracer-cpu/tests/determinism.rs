@@ -61,3 +61,35 @@ fn image_is_not_black() {
     let mean: f32 = beauty.data.iter().sum::<f32>() / beauty.data.len() as f32;
     assert!(mean > 0.05, "mean radiance {mean}");
 }
+
+/// The same promise with smooth shading: the scene's vertex normals are
+/// computed in parallel, and must not change the image either.
+#[test]
+fn smooth_shading_is_thread_count_invariant() {
+    use sameframe_scene::builtin::cornell_spheres;
+    let digests = |threads: usize| {
+        let settings = RenderSettings {
+            width: 48,
+            height: 48,
+            spp: 4,
+            max_depth: 5,
+            threads,
+            film: FilmMode::Reproducible,
+            ..Default::default()
+        };
+        let scene = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .expect("thread pool")
+            .install(cornell_spheres);
+        render(&scene, &settings)
+            .aovs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.digest(HashPolicy::BitExact).to_hex()))
+            .collect::<Vec<_>>()
+    };
+    let reference = digests(1);
+    for threads in [2, 3, 8] {
+        assert_eq!(digests(threads), reference, "threads={threads}");
+    }
+}

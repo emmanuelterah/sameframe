@@ -58,10 +58,21 @@ impl Integrator<'_> {
             let tri = &tris[hit.prim as usize];
             let mat = self.scene.material_of(hit.prim);
             let p = ray.at(hit.t);
-            let mut n = tri.normal();
-            if n.dot(ray.dir) > 0.0 {
-                n = -n;
+            // `ng` is the geometric normal, facing the incoming ray; it decides
+            // which side of the surface new rays start from. `n` is the shading
+            // normal: the interpolated vertex normal on smooth meshes, turned to
+            // the same side as `ng`, or `ng` itself on flat ones.
+            let mut ng = tri.normal();
+            if ng.dot(ray.dir) > 0.0 {
+                ng = -ng;
             }
+            let shading = self.scene.shading_normal(hit.prim, hit.u, hit.v);
+            let smooth = shading.is_some();
+            let n = match shading {
+                Some(s) if s.dot(ng) < 0.0 => -s,
+                Some(s) => s,
+                None => ng,
+            };
 
             if depth == 0 {
                 out.primary = Some(Primary {
@@ -88,9 +99,12 @@ impl Integrator<'_> {
                 let wi = d / dist;
                 let cos_s = n.dot(wi);
                 let cos_l = lt.normal().dot(wi).abs();
-                if cos_s > 0.0 && cos_l > 0.0 {
+                // On a smooth surface, light can be in front of the shading
+                // normal yet behind the actual triangle; it can't reach it.
+                let above = !smooth || wi.dot(ng) > 0.0;
+                if cos_s > 0.0 && cos_l > 0.0 && above {
                     let shadow = Ray {
-                        origin: p + n * EPS,
+                        origin: p + ng * EPS,
                         dir: wi,
                     };
                     if !self.bvh.occluded(tris, &shadow, EPS, dist - 2.0 * EPS) {
@@ -109,6 +123,9 @@ impl Integrator<'_> {
 
             // --- continue path (cosine pdf cancels the cos/π of Lambert) ---
             let wi = cosine_hemisphere(n, s);
+            if smooth && wi.dot(ng) <= 0.0 {
+                break; // a smooth normal can point a sample below the actual surface
+            }
             throughput = throughput.mul_elem(mat.albedo);
             if depth >= 3 {
                 let q = throughput.max_component().min(0.95);
@@ -118,7 +135,7 @@ impl Integrator<'_> {
                 throughput = throughput / q;
             }
             ray = Ray {
-                origin: p + n * EPS,
+                origin: p + ng * EPS,
                 dir: wi,
             };
         }
