@@ -1,0 +1,12 @@
+newmtl m0
+Kd 0.73 0.73 0.73
+Ke 0 0 0
+newmtl m1
+Kd 0.65 0.05 0.05
+Ke 0 0 0
+newmtl m2
+Kd 0.12 0.45 0.15
+Ke 0 0 0
+newmtl m3
+Kd 0 0 0
+Ke 17 12 4

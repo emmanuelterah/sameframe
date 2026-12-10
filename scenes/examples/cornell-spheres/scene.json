@@ -1,0 +1,22 @@
+{
+  "camera": {
+    "look_at": {
+      "x": 0.5,
+      "y": 0.5,
+      "z": 0.0
+    },
+    "position": {
+      "x": 0.5,
+      "y": 0.5,
+      "z": 2.200000047683716
+    },
+    "tan_half_fov": 0.2679491937160492,
+    "up": {
+      "x": 0.0,
+      "y": 1.0,
+      "z": 0.0
+    }
+  },
+  "name": "cornell-spheres",
+  "obj": "cornell-spheres.obj"
+}

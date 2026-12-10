@@ -9,7 +9,8 @@
 //! | [`camera`]   | pinhole camera with a precomputed image-plane extent |
 //! | [`scene`]    | the [`Scene`] container and light list |
 //! | [`builtin`]  | reproducible test scenes (Cornell box, with and without smooth spheres) |
-//! | [`load`]     | JSON scene loading |
+//! | [`obj`]      | Wavefront OBJ and MTL import |
+//! | [`load`]     | loading a scene by name: built-in, `.obj` or `.json` |
 //!
 //! ## Why "only correctly-rounded ops"?
 //! IEEE-754 requires `+ − × ÷ √` to be correctly rounded, so they give the
@@ -26,6 +27,7 @@ pub mod load;
 pub mod material;
 pub mod math;
 pub mod normals;
+pub mod obj;
 pub mod scene;
 
 pub use camera::Camera;

@@ -1,10 +1,32 @@
-//! Scene loading. JSON today; glTF/OBJ importers belong here as sibling modules.
+//! Scene loading: built-in scenes, JSON scene files and OBJ models.
+//!
+//! A scene can be named in three ways:
+//!
+//! - `builtin:<name>`, one of the scenes in [`builtin`];
+//! - a path to a `.obj` file, which is imported with [`crate::obj`] and
+//!   given a camera that frames the whole model from the front;
+//! - a path to a `.json` file. The JSON either describes the whole scene
+//!   (camera, triangles and materials), or names an OBJ model and supplies
+//!   the camera:
+//!
+//!   ```json
+//!   { "name": "sponza", "obj": "cache/sponza/sponza.obj",
+//!     "camera": { "position": { "x": 0, "y": 1, "z": 8 },
+//!                 "look_at":  { "x": 0, "y": 1, "z": 0 },
+//!                 "up":       { "x": 0, "y": 1, "z": 0 },
+//!                 "tan_half_fov": 0.41421357 } }
+//!   ```
+//!
+//!   The `obj` path is resolved relative to the JSON file's folder.
 
 use std::path::Path;
 
+use serde::Deserialize;
 use thiserror::Error;
 
 use crate::builtin;
+use crate::camera::Camera;
+use crate::obj::{ObjError, ObjModel};
 use crate::scene::Scene;
 
 #[derive(Debug, Error)]
@@ -15,9 +37,21 @@ pub enum LoadError {
     Json(String, serde_json::Error),
     #[error("unknown built-in scene {0:?} (available: cornell, cornell-spheres)")]
     UnknownBuiltin(String),
+    #[error(transparent)]
+    Obj(#[from] ObjError),
 }
 
-/// `builtin:cornell` or a path to a `.json` scene.
+/// A JSON scene file that names an OBJ model instead of listing triangles.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ObjSceneFile {
+    #[serde(default)]
+    name: Option<String>,
+    obj: String,
+    camera: Camera,
+}
+
+/// Loads `builtin:<name>`, a `.obj` file, or a `.json` scene file.
 pub fn load(spec: &str) -> Result<Scene, LoadError> {
     if let Some(name) = spec.strip_prefix("builtin:") {
         return match name {
@@ -27,6 +61,74 @@ pub fn load(spec: &str) -> Result<Scene, LoadError> {
         };
     }
     let p = Path::new(spec);
+    let stem = p
+        .file_stem()
+        .map_or_else(|| "scene".to_owned(), |s| s.to_string_lossy().into_owned());
+    if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("obj")) {
+        return Ok(ObjModel::load(p)?.into_scene(&stem));
+    }
     let text = std::fs::read_to_string(p).map_err(|e| LoadError::Io(spec.to_owned(), e))?;
-    serde_json::from_str(&text).map_err(|e| LoadError::Json(spec.to_owned(), e))
+    let value: serde_json::Value =
+        serde_json::from_str(&text).map_err(|e| LoadError::Json(spec.to_owned(), e))?;
+    if value.get("obj").is_some() {
+        let file: ObjSceneFile =
+            serde_json::from_value(value).map_err(|e| LoadError::Json(spec.to_owned(), e))?;
+        let dir = p.parent().unwrap_or_else(|| Path::new("."));
+        let model = ObjModel::load(&dir.join(&file.obj))?;
+        return Ok(model.into_scene_with_camera(file.name.as_deref().unwrap_or(&stem), file.camera));
+    }
+    serde_json::from_value(value).map_err(|e| LoadError::Json(spec.to_owned(), e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::math::Vec3;
+
+    /// The example in `scenes/examples/cornell-spheres/` is the built-in
+    /// scene written out as OBJ, MTL and JSON; loading it must give the
+    /// built-in scene back exactly, normals included.
+    #[test]
+    fn the_example_obj_scene_is_the_built_in_scene() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../scenes/examples/cornell-spheres/scene.json"
+        );
+        assert_eq!(
+            load(path).expect("example loads"),
+            builtin::cornell_spheres()
+        );
+    }
+
+    #[test]
+    fn obj_files_and_json_wrappers_load() {
+        let dir = std::env::temp_dir().join(format!("sameframe-load-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("models")).expect("temp dir");
+        std::fs::write(
+            dir.join("models/tri.obj"),
+            "mtllib tri.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl white\nf 1 2 3\n",
+        )
+        .expect("write obj");
+        std::fs::write(dir.join("models/tri.mtl"), "newmtl white\nKd 0.7 0.7 0.7\n")
+            .expect("write mtl");
+        std::fs::write(
+            dir.join("scene.json"),
+            r#"{ "obj": "models/tri.obj", "camera": { "position": {"x":0,"y":0,"z":3},
+                 "look_at": {"x":0,"y":0,"z":0}, "up": {"x":0,"y":1,"z":0},
+                 "tan_half_fov": 0.5 } }"#,
+        )
+        .expect("write json");
+
+        let direct = load(dir.join("models/tri.obj").to_str().expect("utf-8")).expect("obj");
+        assert_eq!(direct.name, "tri");
+        assert_eq!(direct.triangles.len(), 1);
+        assert_eq!(direct.materials[0].albedo, Vec3::new(0.7, 0.7, 0.7));
+
+        let wrapped = load(dir.join("scene.json").to_str().expect("utf-8")).expect("json");
+        assert_eq!(wrapped.name, "scene");
+        assert_eq!(wrapped.triangles, direct.triangles);
+        assert_eq!(wrapped.camera.position, Vec3::new(0.0, 0.0, 3.0));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
