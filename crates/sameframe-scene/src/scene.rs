@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::camera::Camera;
+use crate::environment::Environment;
 use crate::geometry::Triangle;
 use crate::material::Material;
 use crate::math::Vec3;
@@ -26,6 +27,9 @@ pub struct Scene {
     /// models, not from JSON.
     #[serde(skip)]
     pub textures: Vec<Texture>,
+    /// Sky and sun. Without one, rays that leave the scene find darkness.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub environment: Option<Environment>,
 }
 
 /// Emissive triangles with an area CDF for light sampling.

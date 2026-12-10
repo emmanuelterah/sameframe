@@ -333,6 +333,7 @@ impl ObjModel {
             shading_normals: self.shading_normals,
             uvs: self.uvs,
             textures: self.textures,
+            environment: None,
         }
     }
 }

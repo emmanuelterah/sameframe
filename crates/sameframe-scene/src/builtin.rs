@@ -142,6 +142,7 @@ pub fn cornell_box() -> Scene {
         shading_normals: Vec::new(),
         uvs: Vec::new(),
         textures: Vec::new(),
+        environment: None,
     }
 }
 

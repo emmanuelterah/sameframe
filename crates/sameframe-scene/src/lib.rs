@@ -7,6 +7,7 @@
 //! | [`material`] | Lambertian + emissive materials, optionally textured |
 //! | [`normals`]  | smooth vertex normals, identical for any thread count |
 //! | [`texture`]  | image textures and cut-out masks, sampled without `pow` |
+//! | [`environment`] | sky and sun: light from outside the scene |
 //! | [`camera`]   | pinhole camera with a precomputed image-plane extent |
 //! | [`scene`]    | the [`Scene`] container and light list |
 //! | [`builtin`]  | reproducible test scenes (Cornell box, with and without smooth spheres) |
@@ -23,6 +24,7 @@
 
 pub mod builtin;
 pub mod camera;
+pub mod environment;
 pub mod geometry;
 pub mod load;
 pub mod material;
@@ -33,6 +35,7 @@ pub mod scene;
 pub mod texture;
 
 pub use camera::Camera;
+pub use environment::{Environment, Sky, Sun};
 pub use geometry::{Hit, Triangle};
 pub use material::Material;
 pub use math::{Aabb, Ray, Vec3};

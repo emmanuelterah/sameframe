@@ -18,6 +18,18 @@
 //!   ```
 //!
 //!   The `obj` path is resolved relative to the JSON file's folder.
+//!
+//! Either kind of JSON file may add an `environment`, a sky and optionally
+//! a sun (see [`crate::environment`]):
+//!
+//!   ```json
+//!   "environment": {
+//!     "sky": { "zenith":  { "x": 0.3, "y": 0.5, "z": 1.0 },
+//!              "horizon": { "x": 1.0, "y": 1.0, "z": 1.0 },
+//!              "ground":  { "x": 0.2, "y": 0.2, "z": 0.2 } },
+//!     "sun": { "direction":  { "x": 0.2, "y": 1.0, "z": 0.3 },
+//!              "irradiance": { "x": 8.0, "y": 7.6, "z": 7.0 } } }
+//!   ```
 
 use std::path::Path;
 
@@ -26,6 +38,7 @@ use thiserror::Error;
 
 use crate::builtin;
 use crate::camera::Camera;
+use crate::environment::Environment;
 use crate::obj::{ObjError, ObjModel};
 use crate::scene::Scene;
 
@@ -39,6 +52,8 @@ pub enum LoadError {
     UnknownBuiltin(String),
     #[error(transparent)]
     Obj(#[from] ObjError),
+    #[error("{0}: environment: {1}")]
+    Environment(String, String),
 }
 
 /// A JSON scene file that names an OBJ model instead of listing triangles.
@@ -49,6 +64,8 @@ struct ObjSceneFile {
     name: Option<String>,
     obj: String,
     camera: Camera,
+    #[serde(default)]
+    environment: Option<Environment>,
 }
 
 /// Loads `builtin:<name>`, a `.obj` file, or a `.json` scene file.
@@ -75,9 +92,25 @@ pub fn load(spec: &str) -> Result<Scene, LoadError> {
             serde_json::from_value(value).map_err(|e| LoadError::Json(spec.to_owned(), e))?;
         let dir = p.parent().unwrap_or_else(|| Path::new("."));
         let model = ObjModel::load(&dir.join(&file.obj))?;
-        return Ok(model.into_scene_with_camera(file.name.as_deref().unwrap_or(&stem), file.camera));
+        let mut scene =
+            model.into_scene_with_camera(file.name.as_deref().unwrap_or(&stem), file.camera);
+        scene.environment = file.environment;
+        return checked(scene, spec);
     }
-    serde_json::from_value(value).map_err(|e| LoadError::Json(spec.to_owned(), e))
+    let scene = serde_json::from_value(value).map_err(|e| LoadError::Json(spec.to_owned(), e))?;
+    checked(scene, spec)
+}
+
+/// The scene with its environment checked and the sun's direction made
+/// unit length.
+fn checked(mut scene: Scene, spec: &str) -> Result<Scene, LoadError> {
+    if let Some(env) = scene.environment {
+        scene.environment = Some(
+            env.checked()
+                .map_err(|e| LoadError::Environment(spec.to_owned(), e))?,
+        );
+    }
+    Ok(scene)
 }
 
 #[cfg(test)]
@@ -128,6 +161,34 @@ mod tests {
         assert_eq!(wrapped.name, "scene");
         assert_eq!(wrapped.triangles, direct.triangles);
         assert_eq!(wrapped.camera.position, Vec3::new(0.0, 0.0, 3.0));
+        assert_eq!(wrapped.environment, None);
+
+        std::fs::write(
+            dir.join("lit.json"),
+            r#"{ "obj": "models/tri.obj", "camera": { "position": {"x":0,"y":0,"z":3},
+                 "look_at": {"x":0,"y":0,"z":0}, "up": {"x":0,"y":1,"z":0},
+                 "tan_half_fov": 0.5 },
+                 "environment": { "sky": { "zenith": {"x":1,"y":1,"z":1} },
+                                  "sun": { "direction": {"x":0,"y":2,"z":0},
+                                           "irradiance": {"x":3,"y":3,"z":3} } } }"#,
+        )
+        .expect("write json");
+        let lit = load(dir.join("lit.json").to_str().expect("utf-8")).expect("lit");
+        let env = lit.environment.expect("environment");
+        assert_eq!(env.sky.zenith, Vec3::ONE);
+        assert_eq!(env.sun.expect("sun").direction, Vec3::new(0.0, 1.0, 0.0));
+
+        std::fs::write(
+            dir.join("bad.json"),
+            r#"{ "obj": "models/tri.obj", "camera": { "position": {"x":0,"y":0,"z":3},
+                 "look_at": {"x":0,"y":0,"z":0}, "up": {"x":0,"y":1,"z":0},
+                 "tan_half_fov": 0.5 },
+                 "environment": { "sun": { "direction": {"x":0,"y":0,"z":0},
+                                           "irradiance": {"x":3,"y":3,"z":3} } } }"#,
+        )
+        .expect("write json");
+        let e = load(dir.join("bad.json").to_str().expect("utf-8")).expect_err("no direction");
+        assert!(e.to_string().contains("sun's direction"), "{e}");
 
         let _ = std::fs::remove_dir_all(&dir);
     }
