@@ -128,19 +128,32 @@ impl Pipeline {
                     passes: vec![
                         p(wk::DEPTH),
                         p(wk::NORMAL),
+                        p("object_index"),
                         p("diffuse_color"),
                         p("glossy_color"),
+                        p("transmission_color"),
                     ],
                     depends_on: vec![],
                 },
                 Stage {
                     name: "direct".into(),
-                    passes: vec![p(wk::DIFFUSE_DIRECT), p(wk::GLOSSY_DIRECT), p(wk::EMISSION)],
+                    passes: vec![
+                        p(wk::DIFFUSE_DIRECT),
+                        p(wk::GLOSSY_DIRECT),
+                        p("transmission_direct"),
+                        p(wk::EMISSION),
+                        p("environment"),
+                        p("ambient_occlusion"),
+                    ],
                     depends_on: vec!["primary".into()],
                 },
                 Stage {
                     name: "indirect".into(),
-                    passes: vec![p(wk::DIFFUSE_INDIRECT), p(wk::GLOSSY_INDIRECT)],
+                    passes: vec![
+                        p(wk::DIFFUSE_INDIRECT),
+                        p(wk::GLOSSY_INDIRECT),
+                        p("transmission_indirect"),
+                    ],
                     depends_on: vec!["direct".into()],
                 },
                 Stage {
