@@ -134,4 +134,4 @@ true.
 | Fixed-point conversion gives the same integers as `round_ties_even` for every `f32` | `sameframe-numeric`, `same_as_round_ties_even_everywhere` (run with `--release -- --ignored`) |
 | The PCG hash produces its known answers | `sameframe-rng`, `known_answer` |
 | The split 32-bit atomic model equals a 64-bit sum in any order | `sameframe-tracer-gpu::reference` |
-| Reference fingerprints agree on Linux, Windows and macOS | the CI job `compare` |
+| Reference fingerprints agree on Linux, Windows and macOS, for the Cornell box and for Crytek Sponza (fetched and checked against its SHA-256 by the CI job `sponza`) | the CI job `compare` |
