@@ -29,11 +29,11 @@ were its steps.
 - [x] Bisect the renders that differ.
 - [x] Decide: continue.
 
-A follow-up ruled out normal-map tangents: the classroom has no normal
-maps, and the renders vary in exactly the same way without them. Cycles'
-vertex normals remain the likelier source. Shading every mesh flat would
-test that directly, and fits naturally at the start of the broader Cycles
-audit.
+Two follow-ups found the cause. Normal-map tangents play no part (the
+classroom has none), and with every mesh shaded flat the multithreaded
+renders become bit-identical to the single-threaded ones, at 1 and at 64
+samples. In this scene, Cycles' multithreaded computation of smooth vertex
+normals is the whole cause.
 
 ## Ideas for later
 
