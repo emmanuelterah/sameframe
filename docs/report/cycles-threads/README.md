@@ -272,6 +272,12 @@ blender -b scenes/cache/classroom/classroom.blend -t 8 --python-exit-code 1 \
     --python scripts/blender/geometry_digest.py -- geometry-t8.tsv
 ```
 
+Each audit report names the `sameframe` commit that produced it. Some of
+those commits (`8215dac`, `cc79b90`, `e5affdd`) were later given new hashes
+on `main` when their commit messages were reworded; the tag
+`audit-provenance` keeps the originals, so every hash in the reports still
+resolves. The code in them is unchanged.
+
 The rendered images themselves are not kept in the repository, because
 `runs/` is excluded from version control. The reports, bisect results,
 figure and fingerprints in this folder are the record of the study.
