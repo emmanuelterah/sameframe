@@ -64,7 +64,10 @@ impl RenderDriver for NativeDriver {
                 v.device
             )));
         }
-        let scene = sameframe_scene::load::load(scene)?;
+        let (scene, warnings) = sameframe_scene::load::load_reporting(scene)?;
+        for w in &warnings {
+            eprintln!("warning: {w}");
+        }
         let settings = RenderSettings {
             width: *width,
             height: *height,

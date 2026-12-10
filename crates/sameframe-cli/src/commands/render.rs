@@ -6,7 +6,10 @@ use sameframe_tracer_cpu::{FilmMode, RenderSettings, SamplerKind, render};
 use crate::cli::{FilmArg, RenderArgs, SamplerArg};
 
 pub(crate) fn run(a: &RenderArgs) -> anyhow::Result<()> {
-    let scene = sameframe_scene::load::load(&a.scene)?;
+    let (scene, warnings) = sameframe_scene::load::load_reporting(&a.scene)?;
+    for w in &warnings {
+        eprintln!("warning: {w}");
+    }
     let settings = RenderSettings {
         width: a.width,
         height: a.height,

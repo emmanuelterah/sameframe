@@ -33,7 +33,11 @@ fn flag(args: &[String], name: &str) -> Option<String> {
 
 fn determinism(args: &[String]) -> anyhow::Result<()> {
     let spec = flag(args, "--scene").unwrap_or_else(|| "builtin:cornell".into());
-    let scene = sameframe_scene::load::load(&spec).with_context(|| format!("loading {spec}"))?;
+    let (scene, warnings) =
+        sameframe_scene::load::load_reporting(&spec).with_context(|| format!("loading {spec}"))?;
+    for w in &warnings {
+        println!("warning: {w}");
+    }
     println!("scene {spec} ({} triangles)", scene.triangles.len());
     let mut all = Digests::new();
     for (name, sampler) in [
