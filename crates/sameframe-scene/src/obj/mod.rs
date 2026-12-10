@@ -48,7 +48,7 @@ use thiserror::Error;
 use crate::camera::Camera;
 use crate::geometry::Triangle;
 use crate::material::Material;
-use crate::math::{Aabb, Vec3};
+use crate::math::Vec3;
 use crate::normals::smooth_vertex_normals;
 use crate::scene::Scene;
 use crate::texture::Texture;
@@ -107,7 +107,7 @@ impl ObjModel {
             .texture_files
             .par_iter()
             .map(|p| {
-                sameframe_image::io::png::read_rgba8(p)
+                sameframe_image::io::texture::read_texture(p)
                     .map(|image| Texture {
                         source: p.display().to_string(),
                         image,
@@ -303,24 +303,8 @@ impl ObjModel {
     /// (along −z, y up) and fits its bounding box in view.
     #[must_use]
     pub fn into_scene(self, name: &str) -> Scene {
-        let bounds = self
-            .triangles
-            .iter()
-            .fold(Aabb::EMPTY, |b, t| b.union(t.bounds()));
-        let centre = bounds.centroid();
-        let radius = ((bounds.max - bounds.min) * 0.5).length().max(1e-3);
-        // tan(22.5°), stored as data because `tan` is not reproducible.
-        let tan_half_fov = 0.414_213_57_f32;
-        let distance = radius / tan_half_fov * 1.1;
-        self.into_scene_with_camera(
-            name,
-            Camera {
-                position: centre + Vec3::new(0.0, 0.0, distance),
-                look_at: centre,
-                up: Vec3::new(0.0, 1.0, 0.0),
-                tan_half_fov,
-            },
-        )
+        let camera = Camera::framing(&self.triangles);
+        self.into_scene_with_camera(name, camera)
     }
 
     #[must_use]

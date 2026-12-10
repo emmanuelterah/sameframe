@@ -44,9 +44,22 @@ pub struct Material {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub albedo_texture: Option<u32>,
     /// Index into the scene's textures of a cut-out mask: where it is below
-    /// one half, the surface isn't there and rays pass through.
+    /// `cutout_threshold`, the surface isn't there and rays pass through.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cutout_texture: Option<u32>,
+    /// The mask value below which the surface is cut away; one half unless
+    /// a model says otherwise (glTF's `alphaCutoff`).
+    #[serde(default = "half", skip_serializing_if = "is_half")]
+    pub cutout_threshold: f32,
+}
+
+const fn half() -> f32 {
+    0.5
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref, clippy::float_cmp)]
+fn is_half(x: &f32) -> bool {
+    *x == 0.5
 }
 
 impl Material {
@@ -57,6 +70,7 @@ impl Material {
             emission: Vec3::ZERO,
             albedo_texture: None,
             cutout_texture: None,
+            cutout_threshold: 0.5,
             surface: Surface::Diffuse,
         }
     }
@@ -68,6 +82,7 @@ impl Material {
             emission: Vec3::new(r, g, b),
             albedo_texture: None,
             cutout_texture: None,
+            cutout_threshold: 0.5,
             surface: Surface::Diffuse,
         }
     }

@@ -10,6 +10,8 @@ repository.workspace = true
 
 [dependencies]
 sameframe-image.workspace = true
+base64.workspace = true
+gltf.workspace = true
 rayon.workspace = true
 serde.workspace = true
 serde_json.workspace = true

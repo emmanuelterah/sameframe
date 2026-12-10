@@ -34,6 +34,10 @@ rayon = "1.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 png = "0.18"
+# Parsing and accessor reading only; buffers and images are loaded by
+# sameframe-scene, so the image crate is not pulled in.
+gltf = { version = "1.4", default-features = false, features = ["utils", "names", "extensions", "KHR_materials_transmission", "KHR_materials_ior", "KHR_materials_emissive_strength", "KHR_texture_transform"] }
+base64 = "0.22"
 # Scalar decoding only: the SIMD paths may round differently from one CPU to
 # another.
 jpeg-decoder = { version = "0.3", default-features = false, features = ["platform_independent"] }

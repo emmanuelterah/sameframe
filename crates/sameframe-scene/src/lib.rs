@@ -12,6 +12,7 @@
 //! | [`scene`]    | the [`Scene`] container and light list |
 //! | [`builtin`]  | reproducible test scenes (Cornell box, with and without smooth spheres) |
 //! | [`obj`]      | Wavefront OBJ and MTL import |
+//! | [`gltf`]     | glTF 2.0 import (`.gltf`, `.glb`) |
 //! | [`load`]     | loading a scene by name: built-in, `.obj` or `.json` |
 //!
 //! ## Why "only correctly-rounded ops"?
@@ -26,6 +27,7 @@ pub mod builtin;
 pub mod camera;
 pub mod environment;
 pub mod geometry;
+pub mod gltf;
 pub mod load;
 pub mod material;
 pub mod math;

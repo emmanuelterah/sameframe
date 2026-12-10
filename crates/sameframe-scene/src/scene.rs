@@ -112,12 +112,13 @@ impl Scene {
     }
 
     /// Whether triangle `prim` is cut away at barycentrics `(u, v)` by its
-    /// material's mask, so that a ray should pass straight through.
+    /// material's mask (below its threshold), so that a ray should pass
+    /// straight through.
     #[must_use]
     pub fn is_cut_out(&self, prim: u32, u: f32, v: f32) -> bool {
         let m = self.material_of(prim);
         match (m.cutout_texture, self.uv(prim, u, v)) {
-            (Some(t), Some([s, t_])) => self.textures[t as usize].mask(s, t_) < 0.5,
+            (Some(t), Some([s, t_])) => self.textures[t as usize].mask(s, t_) < m.cutout_threshold,
             _ => false,
         }
     }
