@@ -6,12 +6,22 @@ impl Bvh {
     /// Closest hit in `(t_min, t_max)`. Equal-distance hits resolve to the
     /// lowest primitive index, so the result never depends on visit order.
     #[must_use]
-    pub fn intersect(
+    pub fn intersect(&self, tris: &[Triangle], ray: &Ray, t_min: f32, t_max: f32) -> Option<Hit> {
+        self.intersect_where(tris, ray, t_min, t_max, |_| true)
+    }
+
+    /// Closest hit in `(t_min, t_max)` among those `keep` accepts. Cut-out
+    /// textures use it to let rays through the holes in a surface. `keep`
+    /// must depend only on the hit, so that, as with [`Bvh::intersect`], the
+    /// result never depends on visit order.
+    #[must_use]
+    pub fn intersect_where(
         &self,
         tris: &[Triangle],
         ray: &Ray,
         t_min: f32,
         mut t_max: f32,
+        keep: impl Fn(&Hit) -> bool,
     ) -> Option<Hit> {
         let inv = Vec3::new(1.0 / ray.dir.x, 1.0 / ray.dir.y, 1.0 / ray.dir.z);
         let mut best: Option<Hit> = None;
@@ -33,8 +43,9 @@ impl Bvh {
                             None => true,
                             Some(b) => t < b.t || (t == b.t && pi < b.prim),
                         };
-                        if better {
-                            best = Some(Hit { t, prim: pi, u, v });
+                        let hit = Hit { t, prim: pi, u, v };
+                        if better && keep(&hit) {
+                            best = Some(hit);
                             t_max = t;
                         }
                     }
@@ -55,6 +66,19 @@ impl Bvh {
     /// Any hit in `(t_min, t_max)` — shadow rays.
     #[must_use]
     pub fn occluded(&self, tris: &[Triangle], ray: &Ray, t_min: f32, t_max: f32) -> bool {
+        self.occluded_where(tris, ray, t_min, t_max, |_| true)
+    }
+
+    /// Any hit in `(t_min, t_max)` that `keep` accepts.
+    #[must_use]
+    pub fn occluded_where(
+        &self,
+        tris: &[Triangle],
+        ray: &Ray,
+        t_min: f32,
+        t_max: f32,
+        keep: impl Fn(&Hit) -> bool,
+    ) -> bool {
         let inv = Vec3::new(1.0 / ray.dir.x, 1.0 / ray.dir.y, 1.0 / ray.dir.z);
         let mut stack = [0u32; 64];
         let mut sp = 1usize;
@@ -68,7 +92,11 @@ impl Bvh {
                 let first = node.left_or_first as usize;
                 if self.prim_indices[first..first + node.count as usize]
                     .iter()
-                    .any(|&pi| tris[pi as usize].intersect(ray, t_min, t_max).is_some())
+                    .any(|&pi| {
+                        tris[pi as usize]
+                            .intersect(ray, t_min, t_max)
+                            .is_some_and(|(t, u, v)| keep(&Hit { t, prim: pi, u, v }))
+                    })
                 {
                     return true;
                 }
@@ -139,6 +167,26 @@ mod tests {
             let d = pool.install(|| Bvh::build(&tris, opts)).structure_digest();
             assert_eq!(d, reference, "threads={threads}");
         }
+    }
+
+    #[test]
+    fn a_rejected_hit_reveals_the_one_behind_it() {
+        let scene = cornell_box();
+        let bvh = Bvh::build(&scene.triangles, BuildOptions::default());
+        // Straight down onto the short box, whose top hides the floor.
+        let ray = Ray {
+            origin: Vec3::new(0.7, 0.9, 0.62),
+            dir: Vec3::new(0.0, -1.0, 0.0),
+        };
+        let tris = &scene.triangles;
+        let first = bvh.intersect(tris, &ray, 1e-4, f32::INFINITY).expect("hit");
+        let behind = bvh
+            .intersect_where(tris, &ray, 1e-4, f32::INFINITY, |h| h.prim != first.prim)
+            .expect("something behind");
+        assert!(behind.t > first.t, "{first:?} {behind:?}");
+        let to = first.t * 0.5 + behind.t * 0.5;
+        assert!(bvh.occluded(tris, &ray, 1e-4, to));
+        assert!(!bvh.occluded_where(tris, &ray, 1e-4, to, |h| h.prim != first.prim));
     }
 
     #[test]
