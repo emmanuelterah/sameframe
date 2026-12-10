@@ -1,26 +1,44 @@
-# ADR 0002 — Fixed-point integer accumulation for splatting films
+# ADR 0002: Fixed-point integer accumulation for splatting films
 
-**Status:** accepted · 2026-12-09
+**Status:** accepted, 9 December 2026
 
 ## Context
-Any film where samples write to pixels other than "their own" (wide
-reconstruction filters, light tracing, photon splatting, BDPT) needs
-concurrent accumulation. Float atomics make the result depend on arrival
-order. Options considered:
 
-| Option | Order-independent | GPU (WGSL) friendly | Cost |
+Some films let a sample add light to pixels other than its own: wide
+reconstruction filters do, and so do light tracing, photon splatting and
+bidirectional path tracing. When several threads do this at once they need
+some form of concurrent accumulation, and with floating-point atomics the
+result depends on the order in which the additions happen to arrive.
+
+We considered four ways to accumulate:
+
+| Approach | Independent of order | Works in WGSL on the GPU | Cost |
 |---|---|---|---|
-| float atomics | no | no (WGSL has no float atomics) | low |
-| per-tile buffers + ordered merge | yes | awkward (memory × tiles) | medium |
-| exact long accumulator per pixel | yes | no (too wide) | high |
-| **fixed-point integer atomics** | **yes** | **yes** (two `atomic<u32>` with carry) | **low** |
+| floating-point atomics | no | no (WGSL has no float atomics) | low |
+| a buffer per tile, merged in a fixed order | yes | awkwardly (memory grows with the tile count) | medium |
+| an exact long accumulator per pixel | yes | no (too wide) | high |
+| **fixed-point integer atomics** | **yes** | **yes** (two `atomic<u32>` with a carry) | **low** |
 
 ## Decision
-`FRAC_BITS = 24` fixed point in `i64` on CPU; split `u32` hi/lo with explicit
-carry on GPU. Conversion uses round-half-to-even and saturates.
+
+On the CPU, each contribution is converted to a fixed-point number with 24
+fractional bits (`FRAC_BITS = 24`) and added to an `i64`. On the GPU, the
+same 64-bit value is split into high and low `u32` words with an explicit
+carry. Conversion rounds half to even and saturates at the edges of the
+range.
 
 ## Consequences
-+ Measured cost on the reference scene: ~5% (see `cargo xtask bench`).
-+ Same code path on CPU and GPU → L5 is reachable.
-− Quantisation at 2^-24 (~6e-8) and a bounded range; documented, and
-  irrelevant for radiance at audit sample counts.
+
+Integer addition gives the same answer in any order, so the film is
+reproducible at any thread count. Because the CPU and GPU use the same
+representation, agreement between devices (level L5 in the determinism
+contract) is within reach.
+
+The measured cost on the reference scene is between 5% and 13% of render
+time (`docs/research.md`, section 7). On Windows it was first far higher,
+until the conversion stopped calling the C library's rounding function; the
+same section explains why.
+
+Values are quantised to steps of 2⁻²⁴, about 6 × 10⁻⁸, and the range is
+bounded. Both limits are documented, and neither matters for radiance at the
+sample counts audits use.
