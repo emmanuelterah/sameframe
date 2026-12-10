@@ -1,12 +1,12 @@
-# THE decision-gate experiment (brief §3.1 / §9):
-# Cycles, one machine, one open scene, varying CPU thread count, 3 repeats each.
-# Outcome A: any pass splits by `threads` or `repeat`  -> proceed with phases 2–4.
-# Outcome B: one class everywhere                      -> publish the null result.
+# The Cycles thread-count study (brief sections 3.1 and 9): one machine, one
+# open scene, Cycles on the CPU at several thread counts, three repeats each.
+# If any pass splits by thread count or by repeat, the project continues; if
+# every render is identical, the null result is published instead.
+# Result: it split. See docs/report/cycles-threads/README.md.
 #
-# Prerequisites:
-#   1. Blender 4.x on PATH (or set `executable`)
-#   2. scenes fetched: see scenes/README.md (classroom demo file)
-# Dry run first:  sameframe audit experiments/001-cycles-threads.toml --dry-run
+# Needs Blender on PATH (or set `executable`; tested with 5.3.1) and the
+# classroom scene (see scenes/README.md).
+# Preview first:  sameframe audit experiments/001-cycles-threads.toml --dry-run
 
 name = "001-cycles-threads-classroom"
 output_dir = "runs"
