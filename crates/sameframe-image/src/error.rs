@@ -23,6 +23,12 @@ pub enum ImageError {
         reason: String,
     },
 
+    #[error("PNG error on {path}: {source}")]
+    Png {
+        path: PathBuf,
+        source: ::png::DecodingError,
+    },
+
     #[error("dimension mismatch: {0}")]
     Dimensions(String),
 }

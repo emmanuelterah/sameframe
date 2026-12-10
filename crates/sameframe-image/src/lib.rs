@@ -11,6 +11,7 @@
 //! | [`io::exr`] | multilayer OpenEXR (Blender, Arnold, RenderMan output) |
 //! | [`io::pfm`] | Portable Float Map — trivial lossless float storage for run directories |
 //! | [`io::ppm`] | 8-bit previews (diff mosaics) |
+//! | [`io::png`] | 8-bit PNG textures, decoded to RGBA |
 
 pub mod aov;
 pub mod error;
