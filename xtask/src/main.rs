@@ -2,7 +2,7 @@
 //!
 //! | task | what it does |
 //! |---|---|
-//! | `determinism [--scene s] [--out f.json]` | renders a scene (default `builtin:cornell`) at 1, 2, 4 and 8 threads, twice each; fails if any digest differs; writes the digests |
+//! | `determinism [--scene s] [--out f.json]` | renders a scene (default `builtin:cornell`) with each sampler at 1, 2, 4 and 8 threads, twice each; fails if any digest differs; writes the digests |
 //! | `compare-digests a.json b.json …` | fails unless all digest files (e.g. from different OSes) are for the same scene and agree |
 //! | `bench [--spp N]` | measures the cost of reproducible mode vs fast mode |
 
@@ -13,7 +13,7 @@ use anyhow::{Context, bail};
 use sameframe_hash::HashPolicy;
 use sameframe_scene::Scene;
 use sameframe_scene::builtin::cornell_box;
-use sameframe_tracer_cpu::{FilmMode, RenderSettings, render};
+use sameframe_tracer_cpu::{FilmMode, RenderSettings, SamplerKind, render};
 
 type Digests = BTreeMap<String, String>;
 
@@ -35,39 +35,59 @@ fn determinism(args: &[String]) -> anyhow::Result<()> {
     let spec = flag(args, "--scene").unwrap_or_else(|| "builtin:cornell".into());
     let scene = sameframe_scene::load::load(&spec).with_context(|| format!("loading {spec}"))?;
     println!("scene {spec} ({} triangles)", scene.triangles.len());
-    let base = RenderSettings {
-        width: 96,
-        height: 96,
-        spp: 8,
-        ..Default::default()
-    };
-    let reference = digests(
-        &scene,
-        &RenderSettings {
-            threads: 1,
-            ..base.clone()
-        },
-    );
-    for threads in [1, 2, 4, 8] {
-        for repeat in 0..2 {
-            let d = digests(
-                &scene,
-                &RenderSettings {
-                    threads,
-                    ..base.clone()
-                },
-            );
-            if d != reference {
-                bail!("reproducible mode diverged at threads={threads} repeat={repeat}");
+    let mut all = Digests::new();
+    for (name, sampler) in [
+        ("independent", SamplerKind::Independent),
+        ("sobol", SamplerKind::Sobol),
+    ] {
+        let base = RenderSettings {
+            width: 96,
+            height: 96,
+            spp: 8,
+            sampler,
+            ..Default::default()
+        };
+        let reference = digests(
+            &scene,
+            &RenderSettings {
+                threads: 1,
+                ..base.clone()
+            },
+        );
+        for threads in [1, 2, 4, 8] {
+            for repeat in 0..2 {
+                let d = digests(
+                    &scene,
+                    &RenderSettings {
+                        threads,
+                        ..base.clone()
+                    },
+                );
+                if d != reference {
+                    bail!(
+                        "{name}: reproducible mode diverged at threads={threads} repeat={repeat}"
+                    );
+                }
+                println!("ok  {name} threads={threads} repeat={repeat}");
             }
-            println!("ok  threads={threads} repeat={repeat}");
         }
+        // The independent sampler's digests keep their plain pass names.
+        let prefix = if sampler == SamplerKind::Independent {
+            String::new()
+        } else {
+            format!("{name}/")
+        };
+        all.extend(
+            reference
+                .into_iter()
+                .map(|(k, v)| (format!("{prefix}{k}"), v)),
+        );
     }
     let mut doc = serde_json::Map::new();
     doc.insert("scene".into(), spec.clone().into());
     doc.insert("os".into(), std::env::consts::OS.into());
     doc.insert("arch".into(), std::env::consts::ARCH.into());
-    doc.insert("digests".into(), serde_json::to_value(&reference)?);
+    doc.insert("digests".into(), serde_json::to_value(&all)?);
     let out = flag(args, "--out").unwrap_or_else(|| "determinism.json".into());
     std::fs::write(&out, serde_json::to_string_pretty(&doc)?)?;
     println!("digests written to {out}");
