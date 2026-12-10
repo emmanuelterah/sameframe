@@ -62,6 +62,8 @@ pub mod well_known {
     pub const DIFFUSE_INDIRECT: &str = "diffuse_indirect";
     pub const GLOSSY_DIRECT: &str = "glossy_direct";
     pub const GLOSSY_INDIRECT: &str = "glossy_indirect";
+    pub const TRANSMISSION_DIRECT: &str = "transmission_direct";
+    pub const TRANSMISSION_INDIRECT: &str = "transmission_indirect";
     pub const EMISSION: &str = "emission";
     pub const ENVIRONMENT: &str = "environment";
     pub const SAMPLE_COUNT: &str = "sample_count";

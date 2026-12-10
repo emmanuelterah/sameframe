@@ -101,6 +101,10 @@ impl Pipeline {
                     passes: vec![
                         p(wk::DIFFUSE_DIRECT),
                         p(wk::DIFFUSE_INDIRECT),
+                        p(wk::GLOSSY_DIRECT),
+                        p(wk::GLOSSY_INDIRECT),
+                        p(wk::TRANSMISSION_DIRECT),
+                        p(wk::TRANSMISSION_INDIRECT),
                         p(wk::EMISSION),
                         p(wk::ENVIRONMENT),
                     ],
@@ -141,7 +145,7 @@ impl Pipeline {
                     passes: vec![
                         p(wk::DIFFUSE_DIRECT),
                         p(wk::GLOSSY_DIRECT),
-                        p("transmission_direct"),
+                        p(wk::TRANSMISSION_DIRECT),
                         p(wk::EMISSION),
                         p(wk::ENVIRONMENT),
                         p("ambient_occlusion"),
@@ -153,7 +157,7 @@ impl Pipeline {
                     passes: vec![
                         p(wk::DIFFUSE_INDIRECT),
                         p(wk::GLOSSY_INDIRECT),
-                        p("transmission_indirect"),
+                        p(wk::TRANSMISSION_INDIRECT),
                     ],
                     depends_on: vec!["direct".into()],
                 },
