@@ -3,6 +3,14 @@
 //! Each camera sample is decomposed into the same light-path-expression
 //! buckets Cycles exposes as AOVs, so the bisector can attribute a divergence
 //! to direct vs. indirect transport.
+//!
+//! Light comes from emissive triangles, sampled by next-event estimation,
+//! and from the scene's environment. The sun is sampled the same way, with
+//! one shadow ray and no random numbers. The sky is found only by rays that
+//! bounce out of the scene; with cosine-weighted bounces that is a good
+//! match for a sky that varies smoothly. Light that reaches the camera
+//! after one surface goes to `direct`, after more to `indirect`, and sky
+//! seen straight from the camera to `environment`.
 
 use std::f32::consts::FRAC_1_PI;
 
@@ -25,6 +33,8 @@ pub struct Primary {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SampleResult {
     pub emission: Vec3,
+    /// The sky, seen directly from the camera.
+    pub environment: Vec3,
     pub direct: Vec3,
     pub indirect: Vec3,
     pub primary: Option<Primary>,
@@ -33,7 +43,7 @@ pub struct SampleResult {
 impl SampleResult {
     #[must_use]
     pub fn beauty(&self) -> Vec3 {
-        (self.emission + self.direct) + self.indirect
+        ((self.emission + self.environment) + self.direct) + self.indirect
     }
 }
 
@@ -80,6 +90,14 @@ impl Integrator<'_> {
 
         for depth in 0..self.max_depth {
             let Some(hit) = self.closest_hit(&ray) else {
+                if let Some(env) = &self.scene.environment {
+                    let sky = throughput.mul_elem(env.sky.radiance(ray.dir));
+                    match depth {
+                        0 => out.environment = sky,
+                        1 => out.direct = out.direct + sky,
+                        _ => out.indirect = out.indirect + sky,
+                    }
+                }
                 break;
             };
             let tri = &tris[hit.prim as usize];
@@ -140,6 +158,30 @@ impl Integrator<'_> {
                         let g = (cos_s * cos_l) / dist2;
                         let c = throughput.mul_elem(albedo * FRAC_1_PI).mul_elem(le)
                             * (g * self.lights.total_area);
+                        if depth == 0 {
+                            out.direct = out.direct + c;
+                        } else {
+                            out.indirect = out.indirect + c;
+                        }
+                    }
+                }
+            }
+
+            // --- the sun: one fixed direction, so one shadow ray ---
+            if let Some(sun) = self.scene.environment.and_then(|e| e.sun) {
+                let wi = sun.direction;
+                let cos_s = n.dot(wi);
+                let above = !smooth || wi.dot(ng) > 0.0;
+                if cos_s > 0.0 && above {
+                    let shadow = Ray {
+                        origin: p + ng * EPS,
+                        dir: wi,
+                    };
+                    if !self.occluded(&shadow, f32::INFINITY) {
+                        let c = throughput
+                            .mul_elem(albedo * FRAC_1_PI)
+                            .mul_elem(sun.irradiance)
+                            * cos_s;
                         if depth == 0 {
                             out.direct = out.direct + c;
                         } else {

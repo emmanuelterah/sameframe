@@ -61,6 +61,7 @@ fn render_in_pool(scene: &Scene, st: &RenderSettings) -> RenderOutput {
         Film::new(st.width, st.height, st.filter_radius, st.film), // direct
         Film::new(st.width, st.height, st.filter_radius, st.film), // indirect
         Film::new(st.width, st.height, st.filter_radius, st.film), // emission
+        Film::new(st.width, st.height, st.filter_radius, st.film), // environment
     ];
     let aspect = st.width as f32 / st.height as f32;
     let ts = st.tile_size.max(1);
@@ -98,6 +99,7 @@ fn render_in_pool(scene: &Scene, st: &RenderSettings) -> RenderOutput {
                         films[1].splat(fx, fy, r.direct.to_array());
                         films[2].splat(fx, fy, r.indirect.to_array());
                         films[3].splat(fx, fy, r.emission.to_array());
+                        films[4].splat(fx, fy, r.environment.to_array());
                     }
                     let k = if hits > 0 { 1.0 / hits as f32 } else { 0.0 };
                     px.push(Primary {
@@ -134,6 +136,7 @@ fn render_in_pool(scene: &Scene, st: &RenderSettings) -> RenderOutput {
     aovs.insert(wk::DIFFUSE_DIRECT, films[1].resolve());
     aovs.insert(wk::DIFFUSE_INDIRECT, films[2].resolve());
     aovs.insert(wk::EMISSION, films[3].resolve());
+    aovs.insert(wk::ENVIRONMENT, films[4].resolve());
 
     RenderOutput {
         aovs,
