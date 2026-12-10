@@ -13,7 +13,7 @@ pub enum LoadError {
     Io(String, std::io::Error),
     #[error("parsing {0}: {1}")]
     Json(String, serde_json::Error),
-    #[error("unknown built-in scene {0:?} (available: cornell)")]
+    #[error("unknown built-in scene {0:?} (available: cornell, cornell-spheres)")]
     UnknownBuiltin(String),
 }
 
@@ -22,6 +22,7 @@ pub fn load(spec: &str) -> Result<Scene, LoadError> {
     if let Some(name) = spec.strip_prefix("builtin:") {
         return match name {
             "cornell" => Ok(builtin::cornell_box()),
+            "cornell-spheres" => Ok(builtin::cornell_spheres()),
             other => Err(LoadError::UnknownBuiltin(other.to_owned())),
         };
     }

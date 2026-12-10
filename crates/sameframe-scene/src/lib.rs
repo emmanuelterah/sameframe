@@ -5,9 +5,10 @@
 //! | [`math`]     | `Vec3`, `Ray`, `Aabb` — **only** IEEE correctly-rounded ops (`+ − × ÷ √`) |
 //! | [`geometry`] | triangles and ray–triangle intersection |
 //! | [`material`] | Lambertian + emissive materials |
+//! | [`normals`]  | smooth vertex normals, identical for any thread count |
 //! | [`camera`]   | pinhole camera with a precomputed image-plane extent |
 //! | [`scene`]    | the [`Scene`] container and light list |
-//! | [`builtin`]  | reproducible test scenes (Cornell box) |
+//! | [`builtin`]  | reproducible test scenes (Cornell box, with and without smooth spheres) |
 //! | [`load`]     | JSON scene loading |
 //!
 //! ## Why "only correctly-rounded ops"?
@@ -24,6 +25,7 @@ pub mod geometry;
 pub mod load;
 pub mod material;
 pub mod math;
+pub mod normals;
 pub mod scene;
 
 pub use camera::Camera;
