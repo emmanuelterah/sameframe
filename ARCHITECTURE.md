@@ -75,8 +75,9 @@ adding a third renderer means adding a third driver.
 | importing OBJ models and MTL materials | `crates/sameframe-scene/src/obj/` (`mtl.rs` for materials) |
 | sampling textures and cut-out masks | `crates/sameframe-scene/src/texture.rs` |
 | the sky and the sun | `crates/sameframe-scene/src/environment.rs`, used in `crates/sameframe-tracer-cpu/src/integrator.rs` |
-| reading PNG images | `crates/sameframe-image/src/io/png.rs` |
-| how a scene is named and loaded (built-in, `.obj`, `.json`) | `crates/sameframe-scene/src/load.rs` |
+| reading PNG and JPEG images | `crates/sameframe-image/src/io/png.rs`, `jpeg.rs`, and `texture.rs`, which tells them apart |
+| importing glTF models | `crates/sameframe-scene/src/gltf/` (`transform.rs` for node transforms, `materials.rs` for how materials map to surfaces) |
+| how a scene is named and loaded (built-in, `.obj`, `.gltf`, `.glb`, `.json`) | `crates/sameframe-scene/src/load.rs` |
 | building and traversing the BVH, and skipping cut-out hits | `crates/sameframe-bvh/src/build.rs`, `traverse.rs` |
 | the path-tracing integrator, and which pass each path's light goes to | `crates/sameframe-tracer-cpu/src/integrator.rs` |
 | glossy and glass scattering (GGX, Fresnel) | `crates/sameframe-tracer-cpu/src/bsdf.rs`; the material parameters are in `crates/sameframe-scene/src/material.rs` |
@@ -129,6 +130,8 @@ true.
 | OBJ import reads back exactly what `write_obj` wrote, and the example OBJ scene equals the built-in one | `sameframe-scene`, `obj::tests`, `load::tests` |
 | The sRGB table matches the sRGB formula, and a uniform texture returns its value exactly at every coordinate | `sameframe-scene`, `texture::tests` |
 | A floor under a uniform sky reflects exactly albedo × sky; the sun lights it by the cosine of its height; sky and sun leave the render identical for any number of threads | `crates/sameframe-tracer-cpu/tests/environment.rs` |
+| glTF import composes node transforms, keeps mirrored triangles facing out, maps materials to surfaces, refuses what it cannot honour, and does not depend on thread count; GLB and embedded glTF give the same model | `sameframe-scene`, `gltf::tests`, `load::tests` |
+| A JPEG decodes to the same bytes everywhere | `sameframe-image`, `io::jpeg::tests` (a pinned hash, checked by CI on every operating system) |
 | GGX integrates to one, its sampling agrees with its evaluation, and glass obeys Fresnel's and Snell's laws | `sameframe-tracer-cpu`, `bsdf::tests` |
 | A white mirror shows the sky exactly; clear glass under a uniform sky passes it all on; glossy and glass scenes are identical for any number of threads | `crates/sameframe-tracer-cpu/tests/materials.rs` |
 | A white texture, or a surface cut away entirely, leaves the render bit-identical; textured scenes with cut-outs are identical for any number of threads | `crates/sameframe-tracer-cpu/tests/determinism.rs`, `textures` |
