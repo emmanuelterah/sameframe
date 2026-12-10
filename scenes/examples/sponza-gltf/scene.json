@@ -1,0 +1,21 @@
+{
+  "name": "khronos-sponza",
+  "gltf": "../../cache/khronos-sponza/Sponza.gltf",
+  "camera": {
+    "position": { "x": -9.2, "y": 1.28, "z": -0.32 },
+    "look_at": { "x": 7.2, "y": 4.16, "z": 0.0 },
+    "up": { "x": 0.0, "y": 1.0, "z": 0.0 },
+    "tan_half_fov": 0.6
+  },
+  "environment": {
+    "sky": {
+      "zenith": { "x": 0.35, "y": 0.55, "z": 1.0 },
+      "horizon": { "x": 0.9, "y": 0.95, "z": 1.0 },
+      "ground": { "x": 0.25, "y": 0.22, "z": 0.2 }
+    },
+    "sun": {
+      "direction": { "x": 0.5, "y": 1.0, "z": 0.15 },
+      "irradiance": { "x": 10.0, "y": 9.4, "z": 8.4 }
+    }
+  }
+}
