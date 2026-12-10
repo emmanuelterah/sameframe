@@ -21,6 +21,14 @@
   type; absolute output path).
 
 ### Changed
+- Audit runs record the scene file's SHA-256 and the processor's name in
+  their manifests (`sameframe-audit::host`), so runs from different machines
+  can be told apart and a changed scene file is visible.
+- The Cycles pipeline places every pass the audit records: transmission in
+  the primary, direct and indirect stages, environment and ambient occlusion
+  with direct light, and the object index with the first hit. Blender 4's
+  short pass names (`AO`, `TransCol`, `IndexOB`) now map to the same names
+  Blender 5 writes.
 - Reproducible film is about 5× faster on Windows: `to_fixed` rounds by adding
   and subtracting `1.5 × 2^52` instead of calling `f64::round_ties_even`,
   which on the portable x86-64 baseline is a library call (28 ns on Windows,
