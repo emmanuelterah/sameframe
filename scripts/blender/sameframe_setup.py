@@ -88,11 +88,66 @@ def use_multilayer_exr(s):
     )
 
 
+# Every setting this script pins, as a data path on the scene.
+PINNED = (
+    "cycles.seed", "cycles.use_animated_seed", "cycles.samples",
+    "cycles.use_adaptive_sampling", "cycles.time_limit", "cycles.use_denoising",
+    "cycles.device", "render.resolution_percentage", "render.use_compositing",
+    "render.use_sequencer", "render.use_persistent_data",
+)
+
+
+def scene_fcurves(action):
+    """(collection, F-curve) for every F-curve of an action, old or layered."""
+    if hasattr(action, "layers"):  # Blender 4.4+: layers, strips, channel bags
+        for layer in action.layers:
+            for strip in layer.strips:
+                for bag in getattr(strip, "channelbags", []):
+                    for fc in list(bag.fcurves):
+                        yield bag.fcurves, fc
+    if hasattr(action, "fcurves"):  # older Blender
+        for fc in list(action.fcurves):
+            yield action.fcurves, fc
+
+
+def remove_animation_on_pinned(scene):
+    """Remove F-curves and drivers that would override a pinned setting.
+
+    A scene can animate its own settings. The classroom demo file, for one,
+    keys `cycles.seed`, so at render time the animation overwrote whatever
+    seed this script set. Returns the data paths removed.
+    """
+    removed = []
+    ad = scene.animation_data
+    if ad is None:
+        return removed
+    for drv in list(ad.drivers):
+        if drv.data_path in PINNED:
+            removed.append(f"driver {drv.data_path}")
+            ad.drivers.remove(drv)
+    if ad.action is not None:
+        for curves, fc in scene_fcurves(ad.action):
+            if fc.data_path in PINNED:
+                removed.append(f"F-curve {fc.data_path}")
+                curves.remove(fc)
+    return removed
+
+
+def check_pinned(scene, expected):
+    """Evaluate the current frame, as rendering will, and confirm nothing moved."""
+    scene.frame_set(scene.frame_current)
+    moved = {path: (want, scene.path_resolve(path))
+             for path, want in expected.items() if scene.path_resolve(path) != want}
+    if moved:
+        raise RuntimeError(f"sameframe: settings changed when the frame was evaluated: {moved}")
+
+
 def main():
     a = parse_args()
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     c = scene.cycles
+    removed = remove_animation_on_pinned(scene)
 
     # --- sampling: remove every data-dependent or time-dependent stopping rule ---
     c.seed = a.seed
@@ -135,6 +190,8 @@ def main():
     r.filepath = os.path.abspath(a.out)
     r.use_file_extension = True
 
+    check_pinned(scene, {"cycles.seed": a.seed, "cycles.samples": a.samples})
+
     print("SAMEFRAME_SETTINGS " + json.dumps({
         "blender": bpy.app.version_string,
         "seed": c.seed,
@@ -147,6 +204,7 @@ def main():
         "threads": r.threads,
         "resolution": [r.resolution_x, r.resolution_y, r.resolution_percentage],
         "passes": sorted(set(enabled)),
+        "removed_animation": removed,
     }, sort_keys=True))
 
 
