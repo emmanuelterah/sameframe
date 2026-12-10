@@ -1,29 +1,45 @@
 # Roadmap
 
-Each phase has an **exit criterion** that is a file in this repo, not a feeling.
+The work is divided into milestones, each of which ends with something
+concrete in this repository: a passing test, a published report, a measured
+number. A milestone is finished when that thing exists, not when it feels
+finished. The "Brief" column points to the section of the project brief each
+milestone answers.
 
-| Phase | Brief § | Scope | Exit criterion | Status |
+| Milestone | Brief | What it covers | Finished when | Status |
 |---|---|---|---|---|
-| 0 | — | Workspace, CI, determinism contract, reference tracer, audit/bisect skeleton | `cargo test` green on 3 OSes; `000-native-control` report shows the expected split | **done** |
-| 1 | 3.1 | Cycles audit, one machine, one scene, thread counts | `runs/001-…/report.md` published; **decision gate** | next |
-| 1b | 3.1 | Extend to devices, seeds, machines, Blender versions | `002-…` reports + cross-machine bisects | |
-| 2 | 3.2 | Harden CPU tracer: glossy/transmission, textures, OBJ/glTF import, Sobol sampler | Sponza renders; L4 across CI OSes | |
-| 3 | 3.3 | `wgpu` backend behind `gpu` feature, `src/device/`; GPU parity vs oracles; reproducible vs fast GPU film | 2 vendors × 2 drivers digest matrix; measured cost | |
-| 4 | 3.4 | Bisector v2: kernel-level bisection for instrumented renderers (dump intermediate buffers per kernel launch); `--first-sample` search over sample count | bisect points at a kernel in our GPU tracer for an injected fault | |
-| 5 | 3.5 | Report: divergence rates, cost of determinism, source attribution; every table tied to scene SHA + commit + command | `docs/report/` + talk/poster submission | |
+| **Foundations** | — | the workspace, CI, the determinism contract, the reference tracer, and working audit and bisect commands | `cargo test` passes on Linux, Windows and macOS, and the control experiment (`000-native-control`) shows the expected split | done |
+| **Cycles thread-count study** | §3.1 | one machine, one scene, Cycles on the CPU at several thread counts; the decision whether to continue | a published report, and a decision | done: [report](report/cycles-threads/README.md); the decision was to continue |
+| **Broader Cycles audit** | §3.1 | more devices, seeds, machines and Blender versions | reports from `002-…` and comparisons across machines | next |
+| **A sturdier CPU tracer** | §3.2 | glossy and transmissive materials, textures, OBJ and glTF import, a Sobol sampler | Sponza renders, and agrees bit for bit across the CI operating systems (level L4) | |
+| **GPU backend** | §3.3 | a `wgpu` backend behind a `gpu` feature in `src/device/`; GPU results checked against the CPU models; reproducible and fast GPU films | fingerprints compared across two vendors and two drivers each, with the cost measured | |
+| **Bisector, second version** | §3.4 | finding the divergent kernel in renderers we can instrument, by saving intermediate buffers after each kernel launch; searching over the sample count for the first sample that differs | `bisect` names the right kernel in our GPU tracer for a deliberately injected fault | |
+| **The report** | §3.5 | divergence rates, the cost of determinism and the sources of divergence, with every table tied to a scene checksum, a commit and a command | a report in `docs/report/`, and a talk or poster submission | |
 
-## Phase-1 checklist (the two-week experiment)
+## What the Cycles thread-count study did
 
-- [ ] Install Blender 4.x LTS; note exact version string.
-- [ ] Download `classroom` (see `scenes/README.md`); fill `sha256` in `scenes/catalog.toml`.
-- [ ] `sameframe audit experiments/001-cycles-threads.toml --dry-run` — read every command.
-- [ ] Run for real. Commit `runs/001-…/report.md` (not the pixels).
-- [ ] For any split: `sameframe bisect <A> <B> --pixels --mosaic-pass beauty`.
-- [ ] Decide: proceed / publish null result.
+The study set out to answer one question before any further building:
+does a widely used renderer actually fail to repeat itself? It did. These
+were its steps.
 
-## Ideas parked for later
+- [x] Install Blender and record its exact version (5.3.1, build `6dba84d904e6`).
+- [x] Download the `classroom` scene and record its SHA-256 in `scenes/catalog.toml`.
+- [x] Preview the experiment with `--dry-run` and read every command.
+- [x] Run it, and keep the report (in `docs/report/cycles-threads/`, since `runs/` is not committed).
+- [x] Bisect the renders that differ.
+- [x] Decide: continue.
 
-- Perceptual severity alongside bit-equality (NVIDIA FLIP has a Rust binding, `nv-flip`).
-- A `render-audit` GitHub Action for engine/renderer CI.
-- USD/Hydra driver so any Hydra delegate can be audited.
-- Denoiser-in-scope study: OIDN CPU vs GPU, with and without deterministic flags.
+One question from the study is still open: whether the differences come
+from Cycles' vertex normals or from the tangents its normal maps use.
+Muting the normal-map nodes and repeating the single-sample test would
+settle it, and fits naturally at the start of the broader Cycles audit.
+
+## Ideas for later
+
+- Report how visible a difference is, not only whether the bits match.
+  NVIDIA's FLIP metric would suit, and it has a Rust binding, `nv-flip`.
+- A GitHub Action that runs `sameframe audit` in a renderer's or engine's
+  own CI.
+- A USD/Hydra driver, so that any Hydra render delegate can be audited.
+- A study of denoisers: OIDN on CPU and GPU, with and without its
+  deterministic settings.
