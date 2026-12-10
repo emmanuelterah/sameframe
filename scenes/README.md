@@ -34,6 +34,15 @@ of its own. It expects the model in `scenes/cache/crytek-sponza/` (see
 cargo run --release -p sameframe-cli -- render --scene scenes/examples/sponza/scene.json --out runs/sponza
 ```
 
+CI renders the same file on Linux, Windows and macOS and checks that the
+results agree bit for bit. Its `sponza` job downloads the archive, checks
+it and the model against the SHA-256 values in `catalog.toml`, and passes
+the files to the other jobs. To run the same check locally:
+
+```sh
+cargo run --release -p xtask -- determinism --scene scenes/examples/sponza/scene.json
+```
+
 | Scene | Why it is here |
 |---|---|
 | `builtin:cornell` | built into the repository, with no downloads; used by the tests and CI |
