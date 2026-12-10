@@ -37,6 +37,7 @@ levels.
 | `sameframe-tracer-cpu`, glossy and glass scattering | **L2, tested**; aiming for L4 | GGX visible normals are sampled from a disk by rejection instead of with `sin` and `cos`; Fresnel needs only `√` and a fifth power written as multiplications |
 | `sameframe-bvh` | L4 | stable partitioning, a strict order for choosing splits, an ordered merge |
 | `sameframe-rng` | L5 | only wrapping 32-bit integer arithmetic, with an identical WGSL version |
+| `sameframe-rng`, Sobol sequence | L4, aiming for L5 | integer arithmetic only, as above; the WGSL version, which would make it L5, is not written yet |
 | `sameframe-numeric`, `LongAccumulator` and `FixedPoint` | L5 | independent of order by construction |
 | `sameframe-numeric`, `reduce::sum_fixed_tree` | L4 | |
 | `sameframe-tracer-gpu` | L5 is the aim; nothing is claimed yet | arrives with the GPU backend |
