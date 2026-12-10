@@ -3,6 +3,13 @@
 ## [Unreleased]
 
 ### Added
+- CI checks Crytek Sponza on every operating system. A new job downloads
+  the archive once (and caches it), checks the archive and the model against
+  their SHA-256 values, and hands the files to the determinism jobs, which
+  render it at 1, 2, 4 and 8 threads on Linux, Windows and macOS; the
+  compare job then requires the three to agree. `cargo xtask determinism`
+  takes `--scene`, and `compare-digests` refuses to compare digests of
+  different scenes.
 - A sky and a sun. A scene file can add an `environment`: a sky that
   blends from a horizon colour to a zenith colour, with one colour below
   the horizon, and optionally a sun, a distant light from one direction
