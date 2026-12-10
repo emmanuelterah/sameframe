@@ -3,6 +3,14 @@
 ## [Unreleased]
 
 ### Added
+- OBJ and MTL import (`sameframe-scene::obj`). Scenes can be a `.obj` file,
+  framed by an automatic camera, or a JSON file naming an OBJ model and
+  giving the camera. Faces of any size, every corner form, negative indices,
+  smoothing groups, and diffuse and emissive materials are read; smooth
+  normals the file doesn't supply are computed the same way at any thread
+  count. Every mistake is an error with its file and line. `write_obj`
+  writes a scene back out, and `scenes/examples/cornell-spheres/` is
+  `builtin:cornell-spheres` as OBJ, which loads back bit for bit.
 - Smooth shading in the reference tracer. Vertex normals are computed in
   parallel but identically at any thread count: each vertex adds up its own
   faces' normals in face order (`sameframe-scene::normals`), instead of faces
