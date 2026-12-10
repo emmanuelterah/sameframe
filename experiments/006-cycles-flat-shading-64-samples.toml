@@ -1,0 +1,27 @@
+# With every mesh flat, are multithreaded renders identical at full sample count?
+#
+# 004 showed that with flat shading, 1-thread and 8-thread renders are
+# bit-identical at one sample per pixel. One sample cannot reveal effects that
+# only appear when a pixel's samples are added together. This repeats 004 at
+# the study's 64 samples. If the renders still match, smooth vertex normals
+# were the only source of run-to-run variation in this scene.
+
+name = "006-cycles-flat-shading-64-samples"
+output_dir = "runs"
+tile_size = 32
+
+[renderer]
+kind = "blender"
+executable = "blender"
+blend_file = "scenes/cache/classroom/classroom.blend"
+frame = 1
+samples = 64
+denoise = false
+setup_script = "scripts/blender/variant_flat_shading.py"
+resolution_percentage = 50
+
+[matrix]
+threads = [1, 8]
+seeds = [0]
+devices = ["CPU"]
+repeats = 2
