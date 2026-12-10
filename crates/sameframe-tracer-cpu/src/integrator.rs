@@ -8,17 +8,28 @@
 //! and from the scene's environment. The sun is sampled the same way, with
 //! one shadow ray and no random numbers. The sky is found only by rays that
 //! bounce out of the scene; with cosine-weighted bounces that is a good
-//! match for a sky that varies smoothly. Light that reaches the camera
-//! after one surface goes to `direct`, after more to `indirect`, and sky
-//! seen straight from the camera to `environment`.
+//! match for a sky that varies smoothly.
+//!
+//! Diffuse and rough glossy surfaces sample lights directly. Perfect
+//! mirrors and glass cannot (a light sample almost never lies in the one
+//! direction they scatter into), so after them a ray that hits a light
+//! counts what it finds instead. The sun, having no size, is never found
+//! that way: it does not appear in perfect mirrors or through smooth glass.
+//!
+//! Light is split into passes as Cycles splits it: by the kind of
+//! scattering at the first surface (diffuse, glossy, or transmission for
+//! light refracted by glass), and by whether it arrived after that one
+//! surface (`direct`) or after more (`indirect`). Sky seen straight from the
+//! camera goes to `environment`.
 
 use std::f32::consts::FRAC_1_PI;
 
 use sameframe_bvh::Bvh;
 use sameframe_rng::Sampler;
 use sameframe_scene::scene::LightList;
-use sameframe_scene::{Hit, Ray, Scene, Vec3};
+use sameframe_scene::{Hit, Ray, Scene, Surface, Vec3};
 
+use crate::bsdf::{self, Frame, Lobe, Scatter};
 use crate::sampling::{cosine_hemisphere, triangle_barycentric};
 
 const EPS: f32 = 1e-4;
@@ -35,15 +46,34 @@ pub struct SampleResult {
     pub emission: Vec3,
     /// The sky, seen directly from the camera.
     pub environment: Vec3,
-    pub direct: Vec3,
-    pub indirect: Vec3,
+    /// Light after one surface, by the kind of scattering there
+    /// (indexed by [`Lobe`]).
+    pub direct: [Vec3; 3],
+    /// Light after more than one surface, by the kind of scattering at the
+    /// first.
+    pub indirect: [Vec3; 3],
     pub primary: Option<Primary>,
 }
 
 impl SampleResult {
     #[must_use]
     pub fn beauty(&self) -> Vec3 {
-        ((self.emission + self.environment) + self.direct) + self.indirect
+        let [dd, gd, td] = self.direct;
+        let [di, gi, ti] = self.indirect;
+        // Diffuse first, in the order used before other surfaces existed,
+        // so scenes without them add up exactly as they did.
+        (((((self.emission + self.environment) + dd) + di) + gd) + gi + td) + ti
+    }
+
+    /// Adds light found after the surface at path depth `depth`, whose
+    /// first surface scattered as `first`.
+    fn add(&mut self, first: Lobe, depth: u32, c: Vec3) {
+        let bucket = if depth == 0 {
+            &mut self.direct
+        } else {
+            &mut self.indirect
+        };
+        bucket[first as usize] = bucket[first as usize] + c;
     }
 }
 
@@ -83,19 +113,29 @@ impl Integrator<'_> {
         }
     }
 
+    #[allow(clippy::too_many_lines)]
     pub fn trace(&self, mut ray: Ray, s: &mut Sampler) -> SampleResult {
         let tris = &self.scene.triangles;
         let mut out = SampleResult::default();
         let mut throughput = Vec3::ONE;
+        // How the first surface scattered; set at depth 0.
+        let mut first = Lobe::Diffuse;
+        // Whether lights were sampled directly at the previous surface. If
+        // not, a light or the sun found by the next ray is counted.
+        let mut sampled_lights = true;
 
         for depth in 0..self.max_depth {
             let Some(hit) = self.closest_hit(&ray) else {
                 if let Some(env) = &self.scene.environment {
+                    // The sun has no size, so a ray scattered by a mirror
+                    // or by smooth glass never meets it: its reflections and
+                    // refractions are missing, as in any path tracer that
+                    // only finds such lights by sampling them.
                     let sky = throughput.mul_elem(env.sky.radiance(ray.dir));
-                    match depth {
-                        0 => out.environment = sky,
-                        1 => out.direct = out.direct + sky,
-                        _ => out.indirect = out.indirect + sky,
+                    if depth == 0 {
+                        out.environment = sky;
+                    } else {
+                        out.add(first, depth - 1, sky);
                     }
                 }
                 break;
@@ -109,7 +149,8 @@ impl Integrator<'_> {
             // normal: the interpolated vertex normal on smooth meshes, turned to
             // the same side as `ng`, or `ng` itself on flat ones.
             let mut ng = tri.normal();
-            if ng.dot(ray.dir) > 0.0 {
+            let entering = ng.dot(ray.dir) < 0.0;
+            if !entering {
                 ng = -ng;
             }
             let shading = self.scene.shading_normal(hit.prim, hit.u, hit.v);
@@ -129,74 +170,143 @@ impl Integrator<'_> {
                 out.emission = mat.emission;
             }
             if mat.is_emissive() {
-                break; // lights are pure emitters; NEE accounts for their contribution
+                if depth > 0 && !sampled_lights {
+                    out.add(first, depth - 1, throughput.mul_elem(mat.emission));
+                }
+                break; // lights are pure emitters
             }
 
-            // --- next-event estimation ---
-            let u_light = s.next_f32();
-            let (ua, ub) = s.next_2d();
-            if let Some(lp) = self.lights.pick(u_light) {
-                let lt = &tris[lp as usize];
-                let (b1, b2) = triangle_barycentric(ua, ub);
-                let q = lt.point(b1, b2);
-                let d = q - p;
-                let dist2 = d.dot(d);
-                let dist = dist2.sqrt();
-                let wi = d / dist;
-                let cos_s = n.dot(wi);
-                let cos_l = lt.normal().dot(wi).abs();
-                // On a smooth surface, light can be in front of the shading
-                // normal yet behind the actual triangle; it can't reach it.
-                let above = !smooth || wi.dot(ng) > 0.0;
-                if cos_s > 0.0 && cos_l > 0.0 && above {
-                    let shadow = Ray {
-                        origin: p + ng * EPS,
-                        dir: wi,
-                    };
-                    if !self.occluded(&shadow, dist - 2.0 * EPS) {
-                        let le = self.scene.material_of(lp).emission;
-                        let g = (cos_s * cos_l) / dist2;
-                        let c = throughput.mul_elem(albedo * FRAC_1_PI).mul_elem(le)
-                            * (g * self.lights.total_area);
-                        if depth == 0 {
-                            out.direct = out.direct + c;
-                        } else {
-                            out.indirect = out.indirect + c;
+            let wo = -ray.dir;
+            let frame = Frame::new(n);
+            // How this surface reflects light arriving from `wi`, times the
+            // cosine; `None` if it can't be lit by light sampling.
+            let lit = match mat.surface {
+                Surface::Diffuse => Some(Lobe::Diffuse),
+                Surface::Glossy { roughness } if bsdf::alpha(roughness) >= bsdf::MIN_ALPHA => {
+                    Some(Lobe::Glossy)
+                }
+                Surface::Glossy { .. } | Surface::Glass { .. } => None,
+            };
+            let f_cos = |wi: Vec3, cos_s: f32| match mat.surface {
+                Surface::Glossy { roughness } => {
+                    bsdf::glossy_eval(&frame, wo, wi, albedo, roughness)
+                }
+                _ => albedo * (FRAC_1_PI * cos_s),
+            };
+            if depth == 0 {
+                if let Some(lobe) = lit {
+                    first = lobe;
+                }
+            }
+
+            if let Some(lobe) = lit {
+                // --- next-event estimation ---
+                let u_light = s.next_f32();
+                let (ua, ub) = s.next_2d();
+                if let Some(lp) = self.lights.pick(u_light) {
+                    let lt = &tris[lp as usize];
+                    let (b1, b2) = triangle_barycentric(ua, ub);
+                    let q = lt.point(b1, b2);
+                    let d = q - p;
+                    let dist2 = d.dot(d);
+                    let dist = dist2.sqrt();
+                    let wi = d / dist;
+                    let cos_s = n.dot(wi);
+                    let cos_l = lt.normal().dot(wi).abs();
+                    // On a smooth surface, light can be in front of the shading
+                    // normal yet behind the actual triangle; it can't reach it.
+                    let above = !smooth || wi.dot(ng) > 0.0;
+                    if cos_s > 0.0 && cos_l > 0.0 && above {
+                        let shadow = Ray {
+                            origin: p + ng * EPS,
+                            dir: wi,
+                        };
+                        if !self.occluded(&shadow, dist - 2.0 * EPS) {
+                            let le = self.scene.material_of(lp).emission;
+                            let c = if lobe == Lobe::Diffuse {
+                                // Written as before glossy surfaces existed,
+                                // so diffuse scenes keep their exact bits.
+                                let g = (cos_s * cos_l) / dist2;
+                                throughput.mul_elem(albedo * FRAC_1_PI).mul_elem(le)
+                                    * (g * self.lights.total_area)
+                            } else {
+                                throughput.mul_elem(f_cos(wi, cos_s)).mul_elem(le)
+                                    * ((cos_l / dist2) * self.lights.total_area)
+                            };
+                            out.add(first, depth, c);
+                        }
+                    }
+                }
+
+                // --- the sun: one fixed direction, so one shadow ray ---
+                if let Some(sun) = self.scene.environment.and_then(|e| e.sun) {
+                    let wi = sun.direction;
+                    let cos_s = n.dot(wi);
+                    let above = !smooth || wi.dot(ng) > 0.0;
+                    if cos_s > 0.0 && above {
+                        let shadow = Ray {
+                            origin: p + ng * EPS,
+                            dir: wi,
+                        };
+                        if !self.occluded(&shadow, f32::INFINITY) {
+                            let c = if lobe == Lobe::Diffuse {
+                                throughput
+                                    .mul_elem(albedo * FRAC_1_PI)
+                                    .mul_elem(sun.irradiance)
+                                    * cos_s
+                            } else {
+                                throughput
+                                    .mul_elem(f_cos(wi, cos_s))
+                                    .mul_elem(sun.irradiance)
+                            };
+                            out.add(first, depth, c);
                         }
                     }
                 }
             }
+            sampled_lights = lit.is_some();
 
-            // --- the sun: one fixed direction, so one shadow ray ---
-            if let Some(sun) = self.scene.environment.and_then(|e| e.sun) {
-                let wi = sun.direction;
-                let cos_s = n.dot(wi);
-                let above = !smooth || wi.dot(ng) > 0.0;
-                if cos_s > 0.0 && above {
-                    let shadow = Ray {
-                        origin: p + ng * EPS,
-                        dir: wi,
-                    };
-                    if !self.occluded(&shadow, f32::INFINITY) {
-                        let c = throughput
-                            .mul_elem(albedo * FRAC_1_PI)
-                            .mul_elem(sun.irradiance)
-                            * cos_s;
-                        if depth == 0 {
-                            out.direct = out.direct + c;
-                        } else {
-                            out.indirect = out.indirect + c;
-                        }
+            // --- continue the path ---
+            let scatter = match mat.surface {
+                Surface::Diffuse => {
+                    // The cosine pdf cancels the cos/π of Lambert.
+                    let wi = cosine_hemisphere(n, s);
+                    if smooth && wi.dot(ng) <= 0.0 {
+                        break; // a smooth normal can point a sample below the actual surface
+                    }
+                    Scatter {
+                        wi,
+                        weight: albedo,
+                        lobe: Lobe::Diffuse,
                     }
                 }
+                Surface::Glossy { roughness } => {
+                    let Some(sc) = bsdf::glossy_sample(&frame, wo, albedo, roughness, s) else {
+                        break;
+                    };
+                    if sc.wi.dot(ng) <= 0.0 {
+                        break;
+                    }
+                    sc
+                }
+                Surface::Glass { roughness, ior } => {
+                    let Some(sc) =
+                        bsdf::glass_sample(&frame, wo, albedo, roughness, ior, entering, s)
+                    else {
+                        break;
+                    };
+                    // Reflections must leave on the near side of the actual
+                    // triangle, refractions on the far side.
+                    if (sc.wi.dot(ng) > 0.0) != (sc.lobe == Lobe::Glossy) {
+                        break;
+                    }
+                    sc
+                }
+            };
+            if depth == 0 && lit.is_none() {
+                first = scatter.lobe;
             }
-
-            // --- continue path (cosine pdf cancels the cos/π of Lambert) ---
-            let wi = cosine_hemisphere(n, s);
-            if smooth && wi.dot(ng) <= 0.0 {
-                break; // a smooth normal can point a sample below the actual surface
-            }
-            throughput = throughput.mul_elem(albedo);
+            throughput = throughput.mul_elem(scatter.weight);
             if depth >= 3 {
                 let q = throughput.max_component().min(0.95);
                 if s.next_f32() >= q {
@@ -204,9 +314,10 @@ impl Integrator<'_> {
                 }
                 throughput = throughput / q;
             }
+            let side = if scatter.wi.dot(ng) > 0.0 { ng } else { -ng };
             ray = Ray {
-                origin: p + ng * EPS,
-                dir: wi,
+                origin: p + side * EPS,
+                dir: scatter.wi,
             };
         }
         out

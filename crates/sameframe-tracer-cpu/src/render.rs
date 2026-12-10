@@ -56,13 +56,11 @@ fn render_in_pool(scene: &Scene, st: &RenderSettings) -> RenderOutput {
         cutouts: scene.has_cutouts(),
     };
 
-    let films = [
-        Film::new(st.width, st.height, st.filter_radius, st.film), // beauty
-        Film::new(st.width, st.height, st.filter_radius, st.film), // direct
-        Film::new(st.width, st.height, st.filter_radius, st.film), // indirect
-        Film::new(st.width, st.height, st.filter_radius, st.film), // emission
-        Film::new(st.width, st.height, st.filter_radius, st.film), // environment
-    ];
+    // beauty, emission, environment, then direct and indirect for each of
+    // diffuse, glossy and transmission.
+    let films: Vec<Film> = (0..9)
+        .map(|_| Film::new(st.width, st.height, st.filter_radius, st.film))
+        .collect();
     let aspect = st.width as f32 / st.height as f32;
     let ts = st.tile_size.max(1);
     let tiles_x = st.width.div_ceil(ts);
@@ -96,10 +94,12 @@ fn render_in_pool(scene: &Scene, st: &RenderSettings) -> RenderOutput {
                             hits += 1;
                         }
                         films[0].splat(fx, fy, r.beauty().to_array());
-                        films[1].splat(fx, fy, r.direct.to_array());
-                        films[2].splat(fx, fy, r.indirect.to_array());
-                        films[3].splat(fx, fy, r.emission.to_array());
-                        films[4].splat(fx, fy, r.environment.to_array());
+                        films[1].splat(fx, fy, r.emission.to_array());
+                        films[2].splat(fx, fy, r.environment.to_array());
+                        for lobe in 0..3 {
+                            films[3 + 2 * lobe].splat(fx, fy, r.direct[lobe].to_array());
+                            films[4 + 2 * lobe].splat(fx, fy, r.indirect[lobe].to_array());
+                        }
                     }
                     let k = if hits > 0 { 1.0 / hits as f32 } else { 0.0 };
                     px.push(Primary {
@@ -132,11 +132,20 @@ fn render_in_pool(scene: &Scene, st: &RenderSettings) -> RenderOutput {
     aovs.insert(wk::ALBEDO, albedo);
     aovs.insert(wk::NORMAL, normal);
     aovs.insert(wk::DEPTH, depth);
-    aovs.insert(wk::BEAUTY, films[0].resolve());
-    aovs.insert(wk::DIFFUSE_DIRECT, films[1].resolve());
-    aovs.insert(wk::DIFFUSE_INDIRECT, films[2].resolve());
-    aovs.insert(wk::EMISSION, films[3].resolve());
-    aovs.insert(wk::ENVIRONMENT, films[4].resolve());
+    let names = [
+        wk::BEAUTY,
+        wk::EMISSION,
+        wk::ENVIRONMENT,
+        wk::DIFFUSE_DIRECT,
+        wk::DIFFUSE_INDIRECT,
+        wk::GLOSSY_DIRECT,
+        wk::GLOSSY_INDIRECT,
+        wk::TRANSMISSION_DIRECT,
+        wk::TRANSMISSION_INDIRECT,
+    ];
+    for (name, film) in names.into_iter().zip(&films) {
+        aovs.insert(name, film.resolve());
+    }
 
     RenderOutput {
         aovs,

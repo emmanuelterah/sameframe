@@ -19,19 +19,24 @@ pub fn onb(n: Vec3) -> (Vec3, Vec3) {
 /// rejection-sampled disk. Always consumes exactly 2 dimensions per attempt;
 /// bounded to 16 attempts so the dimension count stays bounded.
 pub fn cosine_hemisphere(n: Vec3, s: &mut Sampler) -> Vec3 {
-    let (mut dx, mut dy) = (0.0_f32, 0.0_f32);
+    let (dx, dy) = unit_disk(s);
+    let dz = (1.0 - dx * dx - dy * dy).max(0.0).sqrt();
+    let (t, b) = onb(n);
+    (t * dx + b * dy + n * dz).normalize()
+}
+
+/// A uniformly distributed point in the unit disk, by rejection: two
+/// dimensions per attempt, at most 16 attempts, and the centre if all miss
+/// (probability about 10⁻¹¹), so no trigonometry is needed.
+pub fn unit_disk(s: &mut Sampler) -> (f32, f32) {
     for _ in 0..16 {
         let (u, v) = s.next_2d();
         let (x, y) = (2.0 * u - 1.0, 2.0 * v - 1.0);
         if x * x + y * y < 1.0 {
-            dx = x;
-            dy = y;
-            break;
+            return (x, y);
         }
     }
-    let dz = (1.0 - dx * dx - dy * dy).max(0.0).sqrt();
-    let (t, b) = onb(n);
-    (t * dx + b * dy + n * dz).normalize()
+    (0.0, 0.0)
 }
 
 /// Uniform barycentrics on a triangle.

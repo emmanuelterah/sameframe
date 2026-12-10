@@ -7,7 +7,8 @@
 //! |----------------|------|
 //! | [`settings`]   | [`RenderSettings`], [`FilmMode`] |
 //! | [`film`]       | splatting film: fixed-point atomics (reproducible) vs float CAS (fast) |
-//! | [`sampling`]   | trig-free hemisphere / triangle sampling |
+//! | [`sampling`]   | trig-free disk, hemisphere and triangle sampling |
+//! | [`bsdf`]       | GGX glossy and glass scattering, without trigonometry |
 //! | [`integrator`] | path tracing with next-event estimation; per-sample pass split |
 //! | [`render`]     | tiling, thread pool, AOV assembly → [`RenderOutput`] |
 //!
@@ -23,6 +24,7 @@
 //! Fast mode deliberately keeps one realistic nondeterminism source
 //! (float atomics) so the audit and bisector have a known-positive target.
 
+pub mod bsdf;
 pub mod film;
 pub mod integrator;
 pub mod render;
