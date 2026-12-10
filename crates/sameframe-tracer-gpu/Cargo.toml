@@ -11,7 +11,7 @@ repository.workspace = true
 [dependencies]
 sameframe-numeric.workspace = true
 
-# Phase 3 (see docs/roadmap.md): add `wgpu` as an optional dependency behind
+# GPU backend (see docs/roadmap.md): add `wgpu` as an optional dependency behind
 # a `gpu` feature and implement `src/device/`; the shaders/rng.wgsl parity
 # test then brings `sameframe-rng` back as a dev-dependency, for its
 # `test_vectors`. Kept out of the default build
