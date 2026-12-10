@@ -3,6 +3,20 @@
 ## [Unreleased]
 
 ### Added
+- Glossy and glass materials. A material's `surface` can be `glossy`, a
+  metal-like mirror, or `glass`, which reflects and refracts; both take a
+  `roughness` from 0 (perfectly smooth) to 1, and glass an `ior`, as in
+  `"surface": { "glass": { "roughness": 0, "ior": 1.5 } }`. Rough surfaces
+  use GGX, sampled from its visible normals with a disk point found by
+  rejection instead of with `sin` and `cos`, so nothing on the path uses
+  trigonometry. Light is split as Cycles splits it, by what the first
+  surface did: the new `glossy_direct`, `glossy_indirect`,
+  `transmission_direct` and `transmission_indirect` passes sit beside the
+  diffuse ones. Diffuse scenes render bit for bit as before.
+  Not yet: multiple importance sampling, so small bright lights seen in
+  smooth surfaces, and light focused through glass, are noisy; the sun is
+  not seen in perfect mirrors or through smooth glass; and MTL and glTF
+  material parameters are not yet read into these surfaces.
 - CI checks Crytek Sponza on every operating system. A new job downloads
   the archive once (and caches it), checks the archive and the model against
   their SHA-256 values, and hands the files to the determinism jobs, which
