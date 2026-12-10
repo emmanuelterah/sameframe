@@ -1,80 +1,122 @@
 # sameframe
 
-**Same scene, same pixels.** Prove, measure and localise why renderers fail
-to reproduce the same frame twice — then show what it costs to fix.
+**Same scene, same pixels.** Render a scene twice with the same settings and
+you would expect the same image back, bit for bit. Many renderers don't give
+you that. `sameframe` measures how often they don't, finds where in the
+render the two images first part ways, and shows what it costs to make the
+result repeatable.
 
-![Control experiment: left, the render; right, pixels that changed between two identical 8-thread runs (red), concentrated on tile seams where float atomics race.](docs/img/control-mosaic.png)
+![Two eight-thread renders of the built-in scene. Left: the image. Right: the pixels that differ between the two runs, in red, along the seams between tiles.](docs/img/control-mosaic.png)
 
-| Tool | What it does |
-|---|---|
-| `sameframe audit` (`render-audit`) | Renders a scene under a matrix of thread counts, seeds, devices and repeats with an **unmodified** renderer (Blender/Cycles today) and hashes every AOV. |
-| `sameframe bisect` (`bisect-render`) | Given two runs, reports the **first pipeline stage** that diverged, which passes are root causes vs fallout, a tile mask, ULP statistics and a diff mosaic. |
-| `sameframe render` | A reference CPU path tracer with a **reproducible mode**: bit-identical output for any thread count (tested), with a cross-OS CI gate for Linux, Windows and macOS. |
+*Two renders of the same frame, made with the same settings and eight
+threads. The red pixels differ between them. They sit on the seams between
+tiles, where neighbouring threads add light into the same pixels in
+whichever order they finish.*
 
-## Quick start
+## What it does
+
+`sameframe` is one command with three jobs.
+
+**`sameframe audit`** renders a scene many times with an unmodified
+renderer, varying one thing at a time: the number of threads, the random
+seed, the device, or nothing at all, just running it again. It records a
+fingerprint of every render pass (depth, normals, each lighting component,
+the final image) and groups the renders that came out identical. Blender's
+Cycles renderer is supported today.
+
+**`sameframe bisect`** takes two renders that differ and works out where the
+difference starts. It walks the passes in the order a renderer produces
+them and reports the first stage that disagrees, which passes are the cause
+and which merely inherit the difference, where in the image it is, how large
+it is, and a picture of it.
+
+**`sameframe render`** is a small reference path tracer with a reproducible
+mode. In that mode its output is bit-identical whatever the number of
+threads, which the test suite checks, and a CI job compares its results
+across Linux, Windows and macOS. It serves both as proof that reproducible
+rendering is achievable and as a way to measure what it costs.
+
+## Getting started
+
+You need Rust 1.85 or later.
 
 ```sh
-# build & test (Rust stable ≥ 1.85)
+# build and run the tests
 cargo test --workspace
 
-# 1. see the problem on the built-in scene (fast film = float atomics)
+# see the problem on the built-in scene: the "fast" film adds light with
+# floating-point atomics, so results depend on thread timing
 cargo run --release -p sameframe-cli -- audit experiments/000-native-control.toml
 cat runs/000-native-control-fast/report.md
 
-# 2. localise it
+# find where two of those renders first differ
 cargo run --release -p sameframe-cli -- bisect \
     runs/000-native-control-fast/cpu-t8-s0-r0 runs/000-native-control-fast/cpu-t8-s0-r1 \
     --pixels --mosaic-pass beauty
 
-# 3. the decision-gate experiment on Blender/Cycles (needs Blender + scene, see scenes/README.md)
-cargo run --release -p sameframe-cli -- audit experiments/001-cycles-threads.toml --dry-run
-cargo run --release -p sameframe-cli -- audit experiments/001-cycles-threads.toml
-
-# cost of determinism, and the cross-thread determinism gate
-cargo xtask bench
-cargo xtask determinism
+# measure the cost of determinism, and check that the reproducible mode
+# really is the same at every thread count
+cargo run --release -p xtask -- bench
+cargo run --release -p xtask -- determinism
 ```
 
-## Repository map
+To audit Blender itself you also need Blender and the scene files; see
+[`scenes/README.md`](scenes/README.md). Each experiment in `experiments/`
+can be previewed with `--dry-run`, which prints every Blender command it
+would run without running them.
+
+## What we have found so far
+
+The first study, [Does Cycles render the same image
+twice?](docs/report/cycles-threads/README.md), audited Blender 5.3.1 on the
+CPU. With one thread, Cycles repeats itself exactly. With more than one, it
+doesn't: the same render, run again, produced a different image almost every
+time. The differences begin at the first surface a camera ray hits, as tiny
+changes in the surface normal on some of the scene's objects, and trace back
+to multithreaded work Cycles does while preparing the scene's meshes.
+
+## Finding your way around
 
 ```
 sameframe/
 ├── crates/
-│   ├── sameframe-core/        domain vocabulary: passes, pipelines, variations, manifests, digests
-│   ├── sameframe-numeric/     fixed-point atomics, exact long accumulator, fixed-tree reductions, ULP
-│   ├── sameframe-rng/         counter-based RNG (CPU twin of shaders/rng.wgsl)
-│   ├── sameframe-hash/        canonical AOV digests + per-tile digests
-│   ├── sameframe-image/       AOV buffers; EXR / PFM / raw / PPM I/O
-│   ├── sameframe-scene/       deterministic math, triangles, camera, built-in scenes
-│   ├── sameframe-bvh/         deterministic parallel binned-SAH BVH
-│   ├── sameframe-tracer-cpu/  reference path tracer (reproducible vs fast film)
-│   ├── sameframe-tracer-gpu/  WGSL kernels + bit-exact CPU oracles (wgpu backend: phase 3)
-│   ├── sameframe-audit/       render-audit: plans, renderer drivers, run store
-│   ├── sameframe-bisect/      bisect-render: stage → tile → pixel, equivalence classes
-│   ├── sameframe-report/      Markdown hash matrices, diff mosaics
-│   └── sameframe-cli/         the `sameframe` binary (one file per subcommand)
-├── xtask/                     cargo xtask determinism | compare-digests | bench
-├── experiments/               audit plans (TOML) — each one is a reproducible experiment
-├── scripts/blender/           setup script run inside Blender for audits
-├── scenes/                    scene catalogue (sources + sha256); downloads are git-ignored
+│   ├── sameframe-core/        shared vocabulary: passes, pipelines, variations, manifests, digests
+│   ├── sameframe-numeric/     order-independent arithmetic: fixed-point atomics, exact sums, ULPs
+│   ├── sameframe-rng/         counter-based random numbers (CPU twin of shaders/rng.wgsl)
+│   ├── sameframe-hash/        fingerprints of render passes, whole and per tile
+│   ├── sameframe-image/       render pass buffers; EXR, PFM, raw and PPM files
+│   ├── sameframe-scene/       scene description and the built-in test scenes
+│   ├── sameframe-bvh/         a parallel BVH that is identical for any thread count
+│   ├── sameframe-tracer-cpu/  the reference path tracer (reproducible and fast films)
+│   ├── sameframe-tracer-gpu/  GPU kernels in WGSL, with CPU models to test them against
+│   ├── sameframe-audit/       renders a scene under many variations and records the results
+│   ├── sameframe-bisect/      finds where two renders first differ
+│   ├── sameframe-report/      Markdown reports and difference images
+│   └── sameframe-cli/         the `sameframe` command
+├── xtask/                     repository tasks: determinism check, cross-OS comparison, benchmark
+├── experiments/               audit plans; each file is one repeatable experiment
+├── scripts/blender/           scripts Blender runs during an audit
+├── scenes/                    where each scene comes from, with checksums (downloads are not committed)
 ├── docs/
-│   ├── research.md            first-principles analysis, prior art, baselines, references
-│   ├── determinism-contract.md  levels L1–L5 and what each component claims
-│   ├── roadmap.md             phases with exit criteria
-│   └── adr/                   architecture decision records
-├── ARCHITECTURE.md            layering + "where do I change X?" code map
-└── .github/workflows/ci.yml   fmt, clippy, tests, cross-OS determinism gate
+│   ├── research.md            the reasoning: sources of nondeterminism, prior work, measurements
+│   ├── determinism-contract.md  what "the same" means, at five levels, and who promises what
+│   ├── roadmap.md             what is done and what comes next
+│   ├── report/                write-ups of the studies
+│   └── adr/                   records of the main design decisions
+└── ARCHITECTURE.md            how the crates fit together, and where to make a given change
 ```
 
-Read [`ARCHITECTURE.md`](ARCHITECTURE.md) before changing code, and
-[`docs/research.md`](docs/research.md) for the reasoning behind it.
+Before changing code, read [`ARCHITECTURE.md`](ARCHITECTURE.md). For the
+reasoning behind the design, read [`docs/research.md`](docs/research.md).
 
 ## Status
 
-Phase 0 complete: workspace, reference tracer, audit + bisect + report working
-end-to-end on the built-in scene. **Next:** phase 1, the Cycles audit
-(`experiments/001-cycles-threads.toml`) — the project's decision gate.
+The foundations are in place: the reference tracer, and the audit, bisect
+and report commands working end to end. The first Cycles study is complete
+and found a real, localisable effect. Next comes a broader Cycles audit
+across devices, seeds, machines and Blender versions; see
+[`docs/roadmap.md`](docs/roadmap.md).
 
 ## Licence
 
-MIT — see [`LICENSE`](LICENSE).
+MIT; see [`LICENSE`](LICENSE).
