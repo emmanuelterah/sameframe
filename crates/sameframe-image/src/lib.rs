@@ -12,6 +12,8 @@
 //! | [`io::pfm`] | Portable Float Map — trivial lossless float storage for run directories |
 //! | [`io::ppm`] | 8-bit previews (diff mosaics) |
 //! | [`io::png`] | 8-bit PNG textures, decoded to RGBA |
+//! | [`io::jpeg`] | JPEG textures, decoded the same on every platform |
+//! | [`io::texture`] | reading a texture that may be either |
 
 pub mod aov;
 pub mod error;

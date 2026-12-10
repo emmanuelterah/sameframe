@@ -13,6 +13,7 @@ sameframe-core.workspace = true
 sameframe-hash.workspace = true
 exr.workspace = true
 png.workspace = true
+jpeg-decoder.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

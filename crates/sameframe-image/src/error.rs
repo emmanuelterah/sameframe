@@ -29,6 +29,12 @@ pub enum ImageError {
         source: ::png::DecodingError,
     },
 
+    #[error("JPEG error on {path}: {source}")]
+    Jpeg {
+        path: PathBuf,
+        source: jpeg_decoder::Error,
+    },
+
     #[error("dimension mismatch: {0}")]
     Dimensions(String),
 }
