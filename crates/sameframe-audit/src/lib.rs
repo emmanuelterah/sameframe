@@ -1,8 +1,8 @@
 //! # sameframe-audit (`render-audit`)
 //!
-//! Phase 1 of the project and its decision gate: render the same scene under
-//! a matrix of variations and hash every AOV. Divergence is localised to a
-//! pass *without touching renderer internals*.
+//! Renders the same scene under a matrix of variations (threads, seeds,
+//! devices, repeats) and fingerprints every render pass, so that divergence
+//! can be traced to a pass *without touching the renderer's internals*.
 //!
 //! | Module        | Owns |
 //! |---------------|------|
