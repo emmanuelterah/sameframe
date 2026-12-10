@@ -1,7 +1,8 @@
 //! # sameframe-tracer-gpu
 //!
-//! Phase 3 of the roadmap: port the reproducible mode to WebGPU via `wgpu`.
-//! This crate already contains the parts that define *correctness*:
+//! Groundwork for the roadmap's GPU backend, which will port the reproducible
+//! mode to WebGPU through `wgpu`. This crate already holds the parts that
+//! define *correctness*:
 //!
 //! | Module        | Owns |
 //! |---------------|------|
