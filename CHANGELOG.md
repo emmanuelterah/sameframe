@@ -3,6 +3,12 @@
 ## [Unreleased]
 
 ### Added
+- Smooth shading in the reference tracer. Vertex normals are computed in
+  parallel but identically at any thread count: each vertex adds up its own
+  faces' normals in face order (`sameframe-scene::normals`), instead of faces
+  adding into vertices with atomics, which is what makes Cycles vary. A new
+  built-in scene, `builtin:cornell-spheres`, puts a smooth and a flat sphere
+  in the Cornell box.
 - Workspace of 13 crates + `xtask`; CI with cross-OS determinism gate.
 - `sameframe audit` with Blender/Cycles and native drivers; run store and manifests.
 - `sameframe bisect`: stage-ordered root-cause analysis, tile masks, ULP stats, diff mosaics.
