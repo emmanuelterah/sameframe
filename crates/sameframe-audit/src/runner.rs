@@ -138,6 +138,7 @@ mod tests {
                 spp: 2,
                 max_depth: 3,
                 film: Default::default(),
+                sampler: Default::default(),
             },
             matrix: Matrix {
                 threads: vec![1, 3],

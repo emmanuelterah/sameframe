@@ -78,7 +78,8 @@ fn render_in_pool(scene: &Scene, st: &RenderSettings) -> RenderOutput {
                     let (mut alb, mut nrm, mut dep, mut hits) =
                         (Vec3::ZERO, Vec3::ZERO, 0.0f32, 0u32);
                     for sample in 0..st.spp {
-                        let mut s = Sampler::new(st.seed, pixel, sample);
+                        let mut s =
+                            Sampler::with_sequence(st.sampler.sequence(), st.seed, pixel, sample);
                         let (jx, jy) = s.next_2d();
                         let fx = x as f32 + jx;
                         let fy = y as f32 + jy;

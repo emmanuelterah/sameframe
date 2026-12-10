@@ -53,6 +53,7 @@ impl RenderDriver for NativeDriver {
             spp,
             max_depth,
             film,
+            sampler,
         } = &self.cfg
         else {
             unreachable!("native driver with non-native config")
@@ -72,14 +73,19 @@ impl RenderDriver for NativeDriver {
             seed: v.seed,
             threads: v.threads as usize,
             film: *film,
+            sampler: *sampler,
             ..RenderSettings::default()
         };
         let out = render(&scene, &settings);
         Ok(DriverOutput {
             aovs: out.aovs,
             command: vec![format!(
-                "sameframe render --scene {} --threads {} --seed {} --film {:?}",
-                scene.name, v.threads, v.seed, film
+                "sameframe render --scene {} --threads {} --seed {} --film {} --sampler {}",
+                scene.name,
+                v.threads,
+                v.seed,
+                format!("{film:?}").to_lowercase(),
+                format!("{sampler:?}").to_lowercase()
             )],
             wall_time_ms: out.wall_time_ms,
         })

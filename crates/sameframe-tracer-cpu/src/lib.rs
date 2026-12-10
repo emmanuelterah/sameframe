@@ -5,7 +5,7 @@
 //!
 //! | Module         | Owns |
 //! |----------------|------|
-//! | [`settings`]   | [`RenderSettings`], [`FilmMode`] |
+//! | [`settings`]   | [`RenderSettings`], [`FilmMode`], [`SamplerKind`] |
 //! | [`film`]       | splatting film: fixed-point atomics (reproducible) vs float CAS (fast) |
 //! | [`sampling`]   | trig-free disk, hemisphere and triangle sampling |
 //! | [`bsdf`]       | GGX glossy and glass scattering, without trigonometry |
@@ -32,4 +32,4 @@ pub mod sampling;
 pub mod settings;
 
 pub use render::{RenderOutput, render};
-pub use settings::{FilmMode, RenderSettings};
+pub use settings::{FilmMode, RenderSettings, SamplerKind};

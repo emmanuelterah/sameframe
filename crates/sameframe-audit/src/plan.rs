@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 
 use sameframe_core::Variation;
 use sameframe_hash::HashPolicy;
-use sameframe_tracer_cpu::FilmMode;
+use sameframe_tracer_cpu::{FilmMode, SamplerKind};
 use serde::{Deserialize, Serialize};
 
 use crate::error::AuditError;
@@ -81,6 +81,8 @@ pub enum DriverConfig {
         max_depth: u32,
         #[serde(default)]
         film: FilmMode,
+        #[serde(default)]
+        sampler: SamplerKind,
     },
 }
 

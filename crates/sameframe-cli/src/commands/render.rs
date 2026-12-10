@@ -1,9 +1,9 @@
 use anyhow::Context;
 use sameframe_hash::HashPolicy;
 use sameframe_image::io::pfm;
-use sameframe_tracer_cpu::{FilmMode, RenderSettings, render};
+use sameframe_tracer_cpu::{FilmMode, RenderSettings, SamplerKind, render};
 
-use crate::cli::{FilmArg, RenderArgs};
+use crate::cli::{FilmArg, RenderArgs, SamplerArg};
 
 pub(crate) fn run(a: &RenderArgs) -> anyhow::Result<()> {
     let scene = sameframe_scene::load::load(&a.scene)?;
@@ -17,6 +17,10 @@ pub(crate) fn run(a: &RenderArgs) -> anyhow::Result<()> {
         film: match a.film {
             FilmArg::Reproducible => FilmMode::Reproducible,
             FilmArg::Fast => FilmMode::Fast,
+        },
+        sampler: match a.sampler {
+            SamplerArg::Independent => SamplerKind::Independent,
+            SamplerArg::Sobol => SamplerKind::Sobol,
         },
         ..RenderSettings::default()
     };

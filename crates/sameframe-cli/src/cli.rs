@@ -36,6 +36,12 @@ pub(crate) enum FilmArg {
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
+pub(crate) enum SamplerArg {
+    Independent,
+    Sobol,
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
 pub(crate) enum PolicyArg {
     BitExact,
     Canonical,
@@ -60,6 +66,9 @@ pub(crate) struct RenderArgs {
     pub(crate) threads: usize,
     #[arg(long, value_enum, default_value = "reproducible")]
     pub(crate) film: FilmArg,
+    /// Where each sample's random numbers come from; Sobol converges faster.
+    #[arg(long, value_enum, default_value = "independent")]
+    pub(crate) sampler: SamplerArg,
     /// Output directory for `<pass>.pfm` files. Omit to only print digests.
     #[arg(long)]
     pub(crate) out: Option<PathBuf>,
