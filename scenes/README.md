@@ -25,6 +25,15 @@ It renders exactly the same pixels as the built-in scene, which a test
 checks. Any `.obj` file can also be rendered directly; it then gets a
 camera that frames the whole model from the front.
 
+`sponza/scene.json` frames Crytek Sponza down the length of its atrium and
+lights it with a sky and a low afternoon sun, since the model has no lights
+of its own. It expects the model in `scenes/cache/crytek-sponza/` (see
+`catalog.toml`):
+
+```sh
+cargo run --release -p sameframe-cli -- render --scene scenes/examples/sponza/scene.json --out runs/sponza
+```
+
 | Scene | Why it is here |
 |---|---|
 | `builtin:cornell` | built into the repository, with no downloads; used by the tests and CI |
