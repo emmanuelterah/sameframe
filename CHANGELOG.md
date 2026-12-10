@@ -21,6 +21,11 @@
   type; absolute output path).
 
 ### Changed
+- The Cycles thread-count study names its cause: with every mesh shaded flat
+  (`scripts/blender/variant_flat_shading.py`, experiments 004 and 006),
+  multithreaded renders are bit-identical to single-threaded ones, so Cycles'
+  multithreaded computation of smooth vertex normals is the whole source of
+  the variation in the classroom scene.
 - Audit runs record the scene file's SHA-256 and the processor's name in
   their manifests (`sameframe-audit::host`), so runs from different machines
   can be told apart and a changed scene file is visible.
