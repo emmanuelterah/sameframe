@@ -140,6 +140,8 @@ pub fn cornell_box() -> Scene {
         triangles: t,
         materials,
         shading_normals: Vec::new(),
+        uvs: Vec::new(),
+        textures: Vec::new(),
     }
 }
 

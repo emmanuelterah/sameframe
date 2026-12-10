@@ -4,8 +4,9 @@
 //! |--------------|------|
 //! | [`math`]     | `Vec3`, `Ray`, `Aabb` — **only** IEEE correctly-rounded ops (`+ − × ÷ √`) |
 //! | [`geometry`] | triangles and ray–triangle intersection |
-//! | [`material`] | Lambertian + emissive materials |
+//! | [`material`] | Lambertian + emissive materials, optionally textured |
 //! | [`normals`]  | smooth vertex normals, identical for any thread count |
+//! | [`texture`]  | image textures and cut-out masks, sampled without `pow` |
 //! | [`camera`]   | pinhole camera with a precomputed image-plane extent |
 //! | [`scene`]    | the [`Scene`] container and light list |
 //! | [`builtin`]  | reproducible test scenes (Cornell box, with and without smooth spheres) |
@@ -29,6 +30,7 @@ pub mod math;
 pub mod normals;
 pub mod obj;
 pub mod scene;
+pub mod texture;
 
 pub use camera::Camera;
 pub use geometry::{Hit, Triangle};

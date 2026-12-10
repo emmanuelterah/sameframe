@@ -9,6 +9,14 @@ pub struct Material {
     /// Emitted radiance (zero for non-lights).
     #[serde(default)]
     pub emission: Vec3,
+    /// Index into the scene's textures of a colour texture; the diffuse
+    /// reflectance is `albedo` times its colour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub albedo_texture: Option<u32>,
+    /// Index into the scene's textures of a cut-out mask: where it is below
+    /// one half, the surface isn't there and rays pass through.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cutout_texture: Option<u32>,
 }
 
 impl Material {
@@ -17,6 +25,8 @@ impl Material {
         Self {
             albedo: Vec3::new(r, g, b),
             emission: Vec3::ZERO,
+            albedo_texture: None,
+            cutout_texture: None,
         }
     }
 
@@ -25,6 +35,8 @@ impl Material {
         Self {
             albedo: Vec3::ZERO,
             emission: Vec3::new(r, g, b),
+            albedo_texture: None,
+            cutout_texture: None,
         }
     }
 
