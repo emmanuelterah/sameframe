@@ -20,7 +20,15 @@
 - The Blender setup script works on Blender 5 (multilayer EXR as a media
   type; absolute output path).
 
+### Fixed
+- The Blender setup script removes animation on the settings it pins and
+  checks they hold once the frame is evaluated. The classroom demo file
+  animates its own seed, so every earlier Cycles render used seed 1 whatever
+  seed was asked for; the thread-count study's conclusions are unaffected.
+
 ### Changed
+- Experiment 005 shows every seed behaves alike: one thread repeats exactly,
+  eight threads vary from run to run.
 - The Cycles thread-count study names its cause: with every mesh shaded flat
   (`scripts/blender/variant_flat_shading.py`, experiments 004 and 006),
   multithreaded renders are bit-identical to single-threaded ones, so Cycles'
