@@ -323,8 +323,11 @@ was identical, but the surface normals and colours on the classroom's
 furniture differed by about 10⁻⁶. The differences survived with a single
 sample per pixel, so they arise before samples are added together. Blender's
 evaluated geometry was identical at every thread count, so they arise inside
-Cycles, in the multithreaded work it does to prepare the meshes, as Blender
-issue #101726 describes [B1].
+Cycles. Shading every mesh flat removed them entirely: with no smooth vertex
+normals to compute, one-thread and eight-thread renders were bit-identical
+in every pass, at one sample per pixel and at 64. In this scene, the
+multithreaded computation of smooth vertex normals is the whole cause, as
+Blender issue #101726 suspected [B1].
 
 The full write-up, with the reports, bisect results and difference image,
 is in [`docs/report/cycles-threads/`](report/cycles-threads/README.md).
