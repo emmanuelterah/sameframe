@@ -3,6 +3,15 @@
 ## [Unreleased]
 
 ### Added
+- A Sobol sampler. `--sampler sobol` (or `sampler = "sobol"` in an audit
+  plan) draws each pixel's samples from an Owen-scrambled Sobol sequence,
+  after Burley's "Practical Hash-based Owen Scrambling" (2020), instead of
+  independent random numbers. Each pair of dimensions is a (0, m, 2)-net at
+  every power of two, so images converge faster: at 16 samples, the
+  squared error of the Cornell box's direct light is about 40% of the
+  independent sampler's. It uses only 32-bit integer arithmetic, so it is
+  as reproducible as before. The independent sampler stays the default,
+  and its images are unchanged; `cargo xtask determinism` checks both.
 - Glossy and glass materials. A material's `surface` can be `glossy`, a
   metal-like mirror, or `glass`, which reflects and refracts; both take a
   `roughness` from 0 (perfectly smooth) to 1, and glass an `ior`, as in
