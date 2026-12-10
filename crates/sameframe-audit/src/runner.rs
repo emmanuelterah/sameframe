@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use sameframe_core::{HostInfo, PassRecord, RendererInfo, RunManifest};
+use sameframe_core::{PassRecord, RendererInfo, RunManifest};
 use serde::{Deserialize, Serialize};
 use tracing::info;
 
@@ -43,6 +43,13 @@ pub fn run_with_driver(
 
     let version = driver.version()?;
     let pipeline = driver.pipeline();
+    // Once per plan: the scene file does not change between variations, and
+    // reading a large .blend for every run would be wasted time.
+    let mut scene = driver.scene_ref();
+    if scene.sha256.is_none() {
+        scene.sha256 = crate::host::file_sha256(std::path::Path::new(&scene.path));
+    }
+    let host = crate::host::current();
     let variations = plan.matrix.expand();
     let mut labels = Vec::with_capacity(variations.len());
 
@@ -80,9 +87,9 @@ pub fn run_with_driver(
                 version: version.clone(),
                 command: out.command,
             },
-            scene: driver.scene_ref(),
+            scene: scene.clone(),
             variation: v.clone(),
-            host: HostInfo::current(),
+            host: host.clone(),
             pipeline: pipeline.name.clone(),
             passes,
             wall_time_ms: out.wall_time_ms,
