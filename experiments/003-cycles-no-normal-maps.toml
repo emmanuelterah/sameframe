@@ -1,0 +1,35 @@
+# Do Cycles' run-to-run differences come from normal-map tangents?
+#
+# The Cycles thread-count study found that with more than one thread, the
+# surface normals on the classroom furniture differ slightly from run to run,
+# even at one sample per pixel. Cycles computes tangents for normal maps with
+# multithreaded code, which is one suspect; its vertex normals are the other.
+# This experiment repeats that one-sample test with every normal-map node
+# muted. If the multithreaded renders now match the single-threaded ones,
+# the tangents were the cause; if they still differ, they were not.
+#
+# Compare with the same matrix with normal maps on: runs/probe-spp1 (reported
+# in docs/report/cycles-threads/one-sample.md).
+#
+# Result: the classroom has no normal maps (0 of 78 rendered materials), and
+# the renders vary exactly as before; tangents play no part in this scene.
+
+name = "003-cycles-no-normal-maps"
+output_dir = "runs"
+tile_size = 32
+
+[renderer]
+kind = "blender"
+executable = "blender"
+blend_file = "scenes/cache/classroom/classroom.blend"
+frame = 1
+samples = 1
+denoise = false
+setup_script = "scripts/blender/variant_no_normal_maps.py"
+resolution_percentage = 50
+
+[matrix]
+threads = [1, 8]
+seeds = [0]
+devices = ["CPU"]
+repeats = 3
