@@ -3,6 +3,17 @@
 ## [Unreleased]
 
 ### Added
+- A sky and a sun. A scene file can add an `environment`: a sky that
+  blends from a horizon colour to a zenith colour, with one colour below
+  the horizon, and optionally a sun, a distant light from one direction
+  that casts hard shadows. Both use only arithmetic that is the same on
+  every platform. Sky seen straight from the camera goes to a new
+  `environment` pass, as it does in Cycles; light from sky and sun after
+  one surface goes to `diffuse_direct`, after more to `diffuse_indirect`.
+  Scenes without an environment render as before, apart from the new pass,
+  which is black. `scenes/examples/sponza/` lights Crytek Sponza this way,
+  and renders identically at 1, 2 and 8 threads.
+
 - Textures and cut-outs. MTL `map_Kd` colour textures and `map_d` masks are
   read from PNG files and sampled bilinearly; where a mask is below one
   half, rays pass through, which is how Sponza's plants and chains get their
@@ -44,6 +55,8 @@
   type; absolute output path).
 
 ### Fixed
+- Tracing a scene with no triangles no longer loops forever: the empty
+  bounding box of an empty tree counted as hit.
 - The Blender setup script removes animation on the settings it pins and
   checks they hold once the frame is evaluated. The classroom demo file
   animates its own seed, so every earlier Cycles render used seed 1 whatever
