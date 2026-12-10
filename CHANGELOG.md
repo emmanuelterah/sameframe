@@ -11,6 +11,14 @@
 - Deterministic parallel BVH; counter-based RNG; exact long accumulator.
 - WGSL kernels (RNG, fixed-tree reduction, split 64-bit fixed-point atomics) with CPU oracles.
 - Research document, determinism contract, roadmap, ADRs 0001–0005.
+- Cycles thread-count study (`docs/report/cycles-threads/`): Blender 5.3.1
+  Cycles on CPU is run-to-run nondeterministic with more than one thread,
+  starting at the first surface hit on the classroom scene's furniture;
+  Blender's evaluated geometry is identical at every thread count.
+- `scripts/blender/geometry_digest.py`: digests of every evaluated mesh, to
+  tell Blender's geometry evaluation apart from the renderer's.
+- The Blender setup script works on Blender 5 (multilayer EXR as a media
+  type; absolute output path).
 
 ### Changed
 - Reproducible film is about 5× faster on Windows: `to_fixed` rounds by adding
