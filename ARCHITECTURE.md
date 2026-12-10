@@ -71,6 +71,8 @@ adding a third renderer means adding a third driver.
 | random-number generation | `crates/sameframe-rng/src/lib.rs` **and** `crates/sameframe-tracer-gpu/shaders/rng.wgsl`, which must stay in step |
 | smooth vertex normals (computed the same at any thread count) | `crates/sameframe-scene/src/normals.rs` |
 | the built-in test scenes | `crates/sameframe-scene/src/builtin.rs` |
+| importing OBJ models and MTL materials | `crates/sameframe-scene/src/obj.rs` |
+| how a scene is named and loaded (built-in, `.obj`, `.json`) | `crates/sameframe-scene/src/load.rs` |
 | building and traversing the BVH | `crates/sameframe-bvh/src/build.rs`, `traverse.rs` |
 | the path-tracing integrator | `crates/sameframe-tracer-cpu/src/integrator.rs` |
 | how the reproducible and fast films add up light | `crates/sameframe-tracer-cpu/src/film.rs` |
@@ -119,6 +121,7 @@ true.
 | Reproducible-mode render passes are identical for any number of threads | `crates/sameframe-tracer-cpu/tests/determinism.rs` |
 | Smooth vertex normals are identical for any number of threads, and equal to a plain sequential loop | `sameframe-scene`, `normals::tests` |
 | Smooth shading leaves the render identical for any number of threads | `crates/sameframe-tracer-cpu/tests/determinism.rs`, `smooth_shading_is_thread_count_invariant` |
+| OBJ import reads back exactly what `write_obj` wrote, and the example OBJ scene equals the built-in one | `sameframe-scene`, `obj::tests`, `load::tests` |
 | The BVH has the same layout for any number of threads | `sameframe-bvh`, `structure_identical_across_thread_counts` |
 | Fixed-point and long accumulators give the same result in any order | property tests in `sameframe-numeric` |
 | The fixed-shape reduction gives the same result for any thread-pool size | `sameframe-numeric::reduce` |
