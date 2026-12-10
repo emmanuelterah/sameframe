@@ -20,6 +20,13 @@ path = "scenes/cache/bmw27/bmw27_cpu.blend"
 sha256 = ""
 
 [[scene]]
+id = "crytek-sponza"
+source = "https://casual-effects.com/g3d/data10/common/model/crytek_sponza/sponza.zip"
+path = "scenes/cache/crytek-sponza/sponza.obj"
+sha256 = "dc9d77fa783772e92f47e67ddef8344858fa14e224711b5dd7d39f7db7042493"
+notes = "Morgan McGuire's Computer Graphics Archive, CC BY 3.0 (credit Crytek and Frank Meinl). Unzip into scenes/cache/crytek-sponza/; zip SHA-256 da005cbee0be2df2abc8513f3ceb61bcb6f69aac112babcd9c00169a27c2770c, MTL 7e5d765a00bf2af1c0cae1696051fdf04c5bb358cf2bc5cc2634ea8715669d9b. 262,267 triangles, 25 materials, normals supplied by the file."
+
+[[scene]]
 id = "sponza-intel"
 source = "https://www.intel.com/content/www/us/en/developer/topic-technology/graphics-research/samples.html"
 path = "scenes/cache/sponza/"

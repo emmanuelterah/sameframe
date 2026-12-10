@@ -31,6 +31,7 @@ camera that frames the whole model from the front.
 | `classroom` | a Blender demo file: an interior lit mostly by indirect light, with many bounces, so small differences have room to spread |
 | `barbershop` | a Blender demo file with hair, glossy surfaces and volumes, so it exercises many different kernels |
 | `bmw27` | the classic Blender benchmark: glossy and transmissive materials, with widely published timings |
+| `crytek-sponza` | the classic Sponza atrium as OBJ and MTL (Crytek, via Morgan McGuire's archive, CC BY 3.0): 262,267 triangles, textures and alpha-masked foliage; the reference tracer's first real-world model |
 | `sponza-intel` | Intel's updated Sponza: heavy texturing, and foliage that uses alpha testing |
 | `bistro` | the Amazon Lumberyard Bistro (NVIDIA ORCA): a large exterior built from many instances |
 | `moana-island` | Disney's production-scale scene: a stress test for building the BVH deterministically |
