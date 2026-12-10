@@ -69,6 +69,7 @@ adding a third renderer means adding a third driver.
 | reading and writing EXR, PFM and raw files | `crates/sameframe-image/src/io/` |
 | ways of summing that don't depend on order | `crates/sameframe-numeric/src/accumulate/`, `reduce.rs` |
 | random-number generation | `crates/sameframe-rng/src/lib.rs` **and** `crates/sameframe-tracer-gpu/shaders/rng.wgsl`, which must stay in step |
+| the Owen-scrambled Sobol sequence | `crates/sameframe-rng/src/sobol.rs` (no WGSL version yet) |
 | smooth vertex normals (computed the same at any thread count) | `crates/sameframe-scene/src/normals.rs` |
 | the built-in test scenes | `crates/sameframe-scene/src/builtin.rs` |
 | importing OBJ models and MTL materials | `crates/sameframe-scene/src/obj/` (`mtl.rs` for materials) |
@@ -136,5 +137,7 @@ true.
 | The fixed-shape reduction gives the same result for any thread-pool size | `sameframe-numeric::reduce` |
 | Fixed-point conversion gives the same integers as `round_ties_even` for every `f32` | `sameframe-numeric`, `same_as_round_ties_even_everywhere` (run with `--release -- --ignored`) |
 | The PCG hash produces its known answers | `sameframe-rng`, `known_answer` |
+| Every power-of-two prefix of the scrambled Sobol sequence is a (0, m, 2)-net, and its values match an independent implementation | `sameframe-rng`, `sobol::tests` |
+| Sobol renders are identical for any number of threads, and less noisy than independent sampling | `crates/sameframe-tracer-cpu/tests/sobol.rs` |
 | The split 32-bit atomic model equals a 64-bit sum in any order | `sameframe-tracer-gpu::reference` |
 | Reference fingerprints agree on Linux, Windows and macOS, for the Cornell box and for Crytek Sponza (fetched and checked against its SHA-256 by the CI job `sponza`) | the CI job `compare` |
