@@ -1,21 +1,29 @@
-# ADR 0001 — Cargo workspace of single-concern crates
+# ADR 0001: A Cargo workspace of single-purpose crates
 
-**Status:** accepted · 2026-12-09
+**Status:** accepted, 9 December 2026
 
 ## Context
-The project has three audiences: people auditing *their* renderer (only need
-audit/bisect), people studying our reproducible renderer, and maintainers.
-A monolithic crate would force every user to compile a path tracer, and would
-blur where changes belong.
+
+Three kinds of people will use this repository. Some want to audit a
+renderer of their own, and need only the audit and bisect tools. Some want
+to study our reproducible renderer. And some maintain the project. A single
+large crate would make the first group compile a path tracer they will never
+use, and would leave everyone unsure where a given change belongs.
 
 ## Decision
-A flat `crates/` directory, one crate per concern, named `sameframe-<concern>`,
-layered as in `ARCHITECTURE.md`. Shared dependency versions live in
-`[workspace.dependencies]`; lints in `[workspace.lints]`. Automation lives in
-`xtask/` (Rust, not shell) so it runs identically on Windows.
+
+Each concern gets its own crate in a flat `crates/` directory, named
+`sameframe-<concern>` and layered as described in `ARCHITECTURE.md`.
+Dependency versions are declared once, in `[workspace.dependencies]`, and
+lints once, in `[workspace.lints]`. Repository automation lives in `xtask/`
+and is written in Rust rather than shell, so that it behaves the same on
+Windows as everywhere else.
 
 ## Consequences
-+ A maintainer finds code by concern name (`…-hash`, `…-bvh`, `…-audit`).
-+ The product crates can be published without the renderer.
-+ Compile parallelism and incremental builds improve.
-− More `Cargo.toml` files; mitigated by workspace inheritance.
+
+A maintainer can find code by the name of what it does: `…-hash`, `…-bvh`,
+`…-audit`. The audit and bisect crates can be published without the
+renderer. Builds parallelise better and rebuild less after a change.
+
+The cost is more `Cargo.toml` files, which workspace inheritance keeps
+short.
