@@ -3,6 +3,15 @@
 ## [Unreleased]
 
 ### Added
+- Textures and cut-outs. MTL `map_Kd` colour textures and `map_d` masks are
+  read from PNG files and sampled bilinearly; where a mask is below one
+  half, rays pass through, which is how Sponza's plants and chains get their
+  shape. sRGB is decoded with a table of correctly rounded values rather
+  than `pow`, whose result differs between maths libraries. Texture options
+  and textured faces without texture coordinates are errors, not guesses.
+  Untextured scenes render exactly as before. Crytek Sponza now imports with
+  all 27 of the textures its materials use and renders identically at 1, 2
+  and 8 threads; it still needs a sky to be lit, which comes next.
 - OBJ and MTL import (`sameframe-scene::obj`). Scenes can be a `.obj` file,
   framed by an automatic camera, or a JSON file naming an OBJ model and
   giving the camera. Faces of any size, every corner form, negative indices,
