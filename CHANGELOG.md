@@ -3,6 +3,24 @@
 ## [Unreleased]
 
 ### Added
+- glTF 2.0 import, from `.gltf` (external or embedded buffers) and `.glb`.
+  A scene can be a glTF file, framed automatically, or a JSON file with
+  `"gltf"` in place of `"obj"`. The default scene's node tree is walked in
+  file order, with transforms combined by the importer's own matrix code;
+  mirroring transforms keep triangles facing out. Materials map to
+  diffuse, glossy or glass surfaces, with base-colour textures, `MASK`
+  cut-outs at their own cutoff, emission and `KHR_materials_transmission`,
+  `_ior` and `_emissive_strength`. What cannot be honoured is refused
+  (points and lines, a second texture-coordinate set, required extensions
+  such as Draco); what is approximated (textures varying metallic or
+  roughness, which are averaged; normal maps, which are left out; glTF's
+  specular layer on non-metals) is printed as a warning. Khronos's glTF
+  Sponza, `scenes/examples/sponza-gltf/`, loads in about half a second and
+  renders identically at 1 and 8 threads.
+- JPEG textures, for glTF files and MTL files alike. They are decoded by
+  `jpeg-decoder` without its SIMD code, so a file gives the same bytes on
+  every platform; a test pins the decoded bytes of a sample. Textures are
+  recognised by their first bytes, not their file names.
 - A Sobol sampler. `--sampler sobol` (or `sampler = "sobol"` in an audit
   plan) draws each pixel's samples from an Owen-scrambled Sobol sequence,
   after Burley's "Practical Hash-based Owen Scrambling" (2020), instead of
