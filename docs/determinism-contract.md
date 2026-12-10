@@ -35,6 +35,8 @@ levels.
 | `sameframe-scene`, texture sampling | **L2, tested**; aiming for L4 | sRGB decoding is a table of correctly rounded values, not `pow`; bilinear filtering uses only `+ − ×` and `floor` |
 | `sameframe-scene`, sky and sun | **L2, tested**; aiming for L4 | the sky is a linear blend in height, with no `exp` or `pow`; the sun is sampled with one shadow ray and no random numbers |
 | `sameframe-tracer-cpu`, glossy and glass scattering | **L2, tested**; aiming for L4 | GGX visible normals are sampled from a disk by rejection instead of with `sin` and `cos`; Fresnel needs only `√` and a fifth power written as multiplications |
+| `sameframe-scene`, glTF import | **L2, tested**; aiming for L4 | node transforms use this crate's own matrix code in a fixed order, and quaternions become matrices without trigonometry; normals use the cofactor matrix, with no division |
+| `sameframe-image`, JPEG decoding | L4 by a pinned test | `jpeg-decoder` built with `platform_independent`, which leaves out its SIMD code; the test checks the decoded bytes' hash on every CI operating system |
 | `sameframe-bvh` | L4 | stable partitioning, a strict order for choosing splits, an ordered merge |
 | `sameframe-rng` | L5 | only wrapping 32-bit integer arithmetic, with an identical WGSL version |
 | `sameframe-rng`, Sobol sequence | L4, aiming for L5 | integer arithmetic only, as above; the WGSL version, which would make it L5, is not written yet |
